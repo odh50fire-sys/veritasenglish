@@ -105,7 +105,14 @@
     'curated-phrasal': 'trend',
     'curated-tech': 'trend',
     'curated-emotions': 'literature',
-    'curated-literature': 'literature'
+    'curated-literature': 'literature',
+
+    // 10. 실전 테마 마스터 시리즈 (5종 교재)
+    'theme-phrasal-idioms': 'idioms',
+    'theme-daily-speaking': 'trend',
+    'theme-essay-writing': 'academic',
+    'theme-polysemy-master': 'killer',
+    'theme-confusing-pairs': 'killer'
   };
 
   // 교재 등록 화면(voca-book-select)과 100% 일치하는 9대 대분류 카탈로그 정의
@@ -508,6 +515,37 @@
                 "disabled": false
             }
         ]
+    },
+    {
+        "id": "voca-theme-master-optgroup",
+        "label": "🎯 [테마 특강] 실전 테마 마스터 시리즈 (5종 교재, 1,500어휘)",
+        "books": [
+            {
+                "id": "theme-phrasal-idioms",
+                "title": "[테마 1] 수능·내신 킬러 필수 숙어 & 구동사 300 (10 DAYS, 300단어)",
+                "disabled": false
+            },
+            {
+                "id": "theme-daily-speaking",
+                "title": "[테마 2] 원어민 실전 회화 & 미드 뉘앙스 필수 표현 300 (10 DAYS, 300단어)",
+                "disabled": false
+            },
+            {
+                "id": "theme-essay-writing",
+                "title": "[테마 3] 아카데믹 논리 에세이 & 서술형 영작 치트키 300 (10 DAYS, 300단어)",
+                "disabled": false
+            },
+            {
+                "id": "theme-polysemy-master",
+                "title": "[테마 4] 시험 킬러 다의어 & 문맥 전환 마스터 300 (10 DAYS, 300단어)",
+                "disabled": false
+            },
+            {
+                "id": "theme-confusing-pairs",
+                "title": "[테마 5] 뉘앙스 & 혼동 어휘 클리닉 300 (10 DAYS, 300단어)",
+                "disabled": false
+            }
+        ]
     }
 ];
 
@@ -730,13 +768,20 @@
 
     constructor() {
       this.currentBookId = null;
-      this.currentMode = 'voca'; // 'voca' | 'workbook' | 'both'
+      this.currentMode = 'voca'; // 'voca' | 'workbook' | 'both' | 'test_sheet' | 'notes'
       this.selectedDay = 'ALL';  // 'ALL' or 'DAY 01', 'DAY 02'
       this.blindMode = 'none';   // 'none' | 'meaning' | 'word'
       this.includeAnswers = true;
       this.shuffleSeed = 0;      // 워크북 문제 섞기 시드
       this.currentBookMeta = null;
       this.groupedDays = {};
+
+      // A4 단어 시험지(Test Sheet) 전용 상태 변수
+      this.testType = 'meaning'; // 'meaning' (뜻 쓰기) | 'spelling' (철자 쓰기) | 'mixed' (50:50 혼합)
+      this.testIncludeAnswers = true; // 채점용 정답지 함께 인쇄 여부
+      this.testShuffle = false; // 문제 순서 랜덤 섞기
+      this.testFirstLetterHint = false; // 철자 쓰기 시 첫 글자 힌트 제공
+      this.testSeed = 1;
 
       // 맞춤 학습 필기 노트 시스템 상태 변수
       this.currentNoteTemplate = 'voca_recall'; // 'cornell' | 'collocation' | 'syntax' | 'writing' | 'blank_test'
@@ -875,6 +920,9 @@
         if (window.VERITAS_SEASONS_WORDS_DATA) {
           rawWords = window.VERITAS_SEASONS_WORDS_DATA.filter(w => w.collectionId === bookId);
         }
+      } else if (bookId && bookId.startsWith('theme-')) {
+        const allThemed = window.THEMED_VOCABULARY_WORDS_DATA || [];
+        rawWords = allThemed.filter(w => w.collectionId === bookId);
       } else {
         // 내신 대비(중등 1~3, 고등 1~2, 킬러, 숙어) & 여행 & 미국 교과서 & 테크 등
         const allCurated = window.CURATED_WORDS_DATA || [];
@@ -1027,6 +1075,9 @@
               <button onclick="window.bookStudioEngine.setMode('both')" class="px-2.5 py-1 rounded-md transition-colors ${this.currentMode === 'both' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-400 hover:text-white'}">
                 📚 합본
               </button>
+              <button onclick="window.bookStudioEngine.setMode('test_sheet')" class="px-2.5 py-1 rounded-md transition-colors ${this.currentMode === 'test_sheet' ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-indigo-300 hover:text-white'}">
+                📑 A4 시험지
+              </button>
               <button onclick="window.bookStudioEngine.setMode('notes')" class="px-2.5 py-1 rounded-md transition-colors ${this.currentMode === 'notes' ? 'bg-amber-400 text-slate-950 font-bold shadow-xs' : 'text-amber-300 hover:text-white'}">
                 ✍️ 맞춤 필기노트
               </button>
@@ -1058,6 +1109,44 @@
             </button>
           </div>
         </div>
+
+        ${this.currentMode === 'test_sheet' ? `
+        <!-- A4 시험지 전용 서브 툴바 (인쇄 시 숨김) -->
+        <div class="no-print bg-slate-950 border-b border-slate-800 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-serif font-bold text-slate-400 mr-1 flex items-center gap-1">
+              <i data-lucide="file-question" class="w-3.5 h-3.5 text-indigo-400"></i> 시험 유형:
+            </span>
+            <button type="button" onclick="window.bookStudioEngine.setTestType('meaning')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${this.testType === 'meaning' ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}">
+              📝 뜻 쓰기 (영단어 제시)
+            </button>
+            <button type="button" onclick="window.bookStudioEngine.setTestType('spelling')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${this.testType === 'spelling' ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}">
+              ✍️ 철자 쓰기 (한국어 뜻 제시)
+            </button>
+            <button type="button" onclick="window.bookStudioEngine.setTestType('mixed')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${this.testType === 'mixed' ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}">
+              🔀 50:50 혼합 테스트
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            ${this.testType !== 'meaning' ? `
+            <button type="button" onclick="window.bookStudioEngine.toggleTestFirstLetterHint()" class="px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${this.testFirstLetterHint ? 'bg-amber-400 text-slate-950 border-amber-400 shadow-xs' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}" title="스펠링 첫 글자를 힌트로 제공합니다">
+              <i data-lucide="${this.testFirstLetterHint ? 'check-square' : 'square'}" class="w-3.5 h-3.5"></i>
+              <span>💡 첫 글자 힌트</span>
+            </button>` : ''}
+
+            <button type="button" onclick="window.bookStudioEngine.toggleTestShuffle()" class="px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${this.testShuffle ? 'bg-purple-600 text-white border-purple-500 shadow-xs' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}" title="단어 출제 순서를 무작위로 섞습니다">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+              <span>🔀 무작위 셔플</span>
+            </button>
+
+            <button type="button" onclick="window.bookStudioEngine.toggleTestIncludeAnswers()" class="px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${this.testIncludeAnswers ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}" title="시험지 뒤에 빠른 채점용 정답 및 해설지를 함께 인쇄합니다">
+              <i data-lucide="${this.testIncludeAnswers ? 'check-square' : 'square'}" class="w-3.5 h-3.5"></i>
+              <span>🎯 정답지 포함</span>
+            </button>
+          </div>
+        </div>
+        ` : ''}
 
         ${this.currentMode === 'notes' ? `
         <!-- 노트 전용 서브 툴바 (인쇄 시 숨김) -->
@@ -1167,6 +1256,41 @@
       this.renderModal();
     }
 
+    setTestType(type) {
+      this.testType = type;
+      this.renderModal();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    toggleTestIncludeAnswers() {
+      this.testIncludeAnswers = !this.testIncludeAnswers;
+      this.renderModal();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    toggleTestShuffle() {
+      this.testShuffle = !this.testShuffle;
+      if (this.testShuffle) {
+        this.testSeed = (this.testSeed || 1) + 1;
+      }
+      this.renderModal();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    toggleTestFirstLetterHint() {
+      this.testFirstLetterHint = !this.testFirstLetterHint;
+      this.renderModal();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
     onBlindChange(val) {
       this.blindMode = val;
       const scrollArea = document.getElementById('studio-scroll-area');
@@ -1240,6 +1364,18 @@
           }
         });
         return notesHtml;
+      }
+
+      // [A4 단어 시험지 모드 처리]
+      if (this.currentMode === 'test_sheet') {
+        let testHtml = '';
+        days.forEach(dayKey => {
+          const words = this.groupedDays[dayKey] || [];
+          if (words.length > 0) {
+            testHtml += this.renderVocaTestSheet(dayKey, words);
+          }
+        });
+        return testHtml;
       }
 
       // [스페셜 부교재 모드 처리]
@@ -1370,6 +1506,315 @@
      * 교재 표지 (Cover Page)
      */
     
+    /**
+     * 원클릭 A4 단어 시험지(Test Sheet) 렌더러
+     * [뜻 쓰기 / 철자 쓰기 / 50:50 혼합 / 순서 셔플 / 첫 글자 힌트 / 빠른 정답지] 지원
+     */
+    renderVocaTestSheet(dayKey, words) {
+      const meta = this.currentBookMeta || {};
+      const seriesKey = meta.series || 'middle';
+      const seriesInfo = SERIES_INFO[seriesKey] || SERIES_INFO.middle;
+
+      // 1. 단어 목록 정규화
+      let testWords = words.map((w, i) => ({
+        ...w,
+        origIndex: i + 1,
+        word: String(w.word || w.단어 || w.영단어 || '').trim(),
+        meaning: String(w.meaning || w.뜻 || '').trim(),
+        pos: String(w.pos || w.partOfSpeech || w.품사 || '').trim(),
+        example: String(w.example || w.예문 || '').trim(),
+        exampleMeaning: String(w.exampleMeaning || w.해석 || w.예문해석 || '').trim()
+      }));
+
+      // 셔플 활성화 시 시드 기반 셔플
+      if (this.testShuffle) {
+        let seed = (this.testSeed || 1) * 31 + dayKey.charCodeAt(dayKey.length - 1);
+        for (let i = testWords.length - 1; i > 0; i--) {
+          seed = (seed * 9301 + 49297) % 233280;
+          const rnd = seed / 233280.0;
+          const j = Math.floor(rnd * (i + 1));
+          [testWords[i], testWords[j]] = [testWords[j], testWords[i]];
+        }
+      }
+
+      // 유형 안내 문구
+      let typeDesc = "영단어를 보고 알맞은 한국어 뜻을 바르게 쓰시오.";
+      if (this.testType === 'spelling') {
+        typeDesc = "제시된 우리말 뜻과 품사를 보고 알맞은 영단어(철자)를 바르게 쓰시오.";
+      } else if (this.testType === 'mixed') {
+        typeDesc = "문항별 조건(영단어 제시 시 '뜻 쓰기', 우리말 제시 시 '영단어 쓰기')에 맞추어 답을 완성하시오.";
+      }
+
+      const pointPerItem = (100 / testWords.length).toFixed(1).replace(/\.0$/, '');
+
+      // 2. 2열 분할 (좌측 열, 우측 열 2단 그리드)
+      const mid = Math.ceil(testWords.length / 2);
+      const col1 = testWords.slice(0, mid);
+      const col2 = testWords.slice(mid);
+
+      const renderQuestionItem = (item, idx) => {
+        let mode = this.testType;
+        if (mode === 'mixed') {
+          mode = (idx % 2 === 1) ? 'meaning' : 'spelling';
+        }
+
+        let promptHtml = '';
+        let answerAreaHtml = '';
+        const posText = item.pos ? `<span class="text-[10px] text-slate-500 font-mono">(${escapeHtml(item.pos)})</span>` : '';
+
+        if (mode === 'meaning') {
+          // 영단어 제시 -> 뜻 쓰기
+          promptHtml = `
+            <div class="flex items-baseline gap-1.5 flex-1 min-w-0">
+              <span class="font-bold font-serif text-[13px] text-slate-900 tracking-wide">${escapeHtml(item.word)}</span>
+              ${posText}
+            </div>
+          `;
+          answerAreaHtml = `
+            <div class="flex items-center gap-1.5 mt-1 text-xs text-slate-400">
+              <span class="font-bold text-[11px] text-slate-500 shrink-0">뜻:</span>
+              <div class="flex-1 border-b-2 border-slate-300 min-h-[20px] pb-0.5"></div>
+            </div>
+          `;
+        } else {
+          // 한국어 뜻 제시 -> 스펠링 쓰기
+          promptHtml = `
+            <div class="flex items-baseline gap-1.5 flex-1 min-w-0">
+              <span class="font-medium text-[12px] text-slate-800">${escapeHtml(item.meaning)}</span>
+              ${posText}
+            </div>
+          `;
+          if (this.testFirstLetterHint && item.word.length > 0) {
+            const firstLetter = item.word.charAt(0);
+            answerAreaHtml = `
+              <div class="flex items-center gap-1.5 mt-1 text-xs">
+                <span class="font-bold text-[11px] text-slate-500 shrink-0">철자:</span>
+                <span class="font-mono font-black text-indigo-700 text-xs">${escapeHtml(firstLetter)}</span>
+                <div class="flex-1 border-b-2 border-slate-300 min-h-[20px] pb-0.5"></div>
+              </div>
+            `;
+          } else {
+            answerAreaHtml = `
+              <div class="flex items-center gap-1.5 mt-1 text-xs text-slate-400">
+                <span class="font-bold text-[11px] text-slate-500 shrink-0">철자:</span>
+                <div class="flex-1 border-b-2 border-slate-300 min-h-[20px] pb-0.5"></div>
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="studio-test-qitem flex items-start gap-2 py-1.5 px-2 rounded border border-slate-100 bg-white hover:bg-slate-50/50 min-h-[46px] box-border">
+            <span class="font-mono font-black text-xs text-slate-400 w-5 text-right shrink-0">${String(idx).padStart(2, '0')}</span>
+            <div class="flex-1 min-w-0">
+              ${promptHtml}
+              ${answerAreaHtml}
+            </div>
+          </div>
+        `;
+      };
+
+      // 3. 메인 시험지 HTML
+      let html = `
+        <div class="studio-a4-sheet studio-test-sheet flex flex-col justify-between" style="page-break-after: always; break-after: page;">
+          <div>
+            <!-- 헤더: 시험지 표제 & 학생 인적사항/채점란 -->
+            <div class="border-b-2 border-slate-900 pb-3 mb-3">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <div class="flex items-center gap-1.5 font-mono font-black text-slate-900 tracking-wider">
+                  <span>VERITAS ENGLISH</span>
+                  <span class="text-slate-400 font-normal">|</span>
+                  <span class="text-indigo-700 font-bold font-sans">Scholars' Academy Daily Test</span>
+                </div>
+                <div class="text-[11px] text-slate-500 font-semibold truncate max-w-[280px]">
+                  ${escapeHtml(meta.title || '베리타스 단어장')}
+                </div>
+              </div>
+
+              <div class="flex items-end justify-between gap-4 mt-2">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2 py-0.5 rounded bg-indigo-900 text-amber-300 font-black text-xs font-mono">${dayKey}</span>
+                    <span class="text-xs font-bold text-slate-600 font-sans">
+                      ${this.testType === 'meaning' ? '📖 한국어 뜻 쓰기 평가' : (this.testType === 'spelling' ? '✍️ 영단어 철자 쓰기 평가' : '🔀 50:50 혼합 인출 평가')}
+                    </span>
+                  </div>
+                  <h1 class="text-xl font-black text-slate-900 tracking-tight font-serif">
+                    베리타스 일일 어휘 성취도 평가 시험지
+                  </h1>
+                  <p class="text-[11px] text-slate-500 font-medium mt-0.5">
+                    💡 <strong>시험 안내:</strong> ${typeDesc} (배점: 문항당 ${pointPerItem}점 / 총 ${testWords.length}문항, 100점 만점)
+                  </p>
+                </div>
+
+                <!-- 학생 인적사항 및 점수 박스 -->
+                <div class="flex items-stretch border border-slate-900 rounded-lg overflow-hidden shrink-0 bg-white shadow-xs">
+                  <div class="px-3 py-1.5 text-center border-r border-slate-200">
+                    <div class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">일자 (Date)</div>
+                    <div class="text-xs font-bold text-slate-800 font-mono mt-0.5">202_ . __ . __</div>
+                  </div>
+                  <div class="px-3 py-1.5 text-center border-r border-slate-200 min-w-[70px]">
+                    <div class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">이름 (Name)</div>
+                    <div class="text-xs font-bold text-slate-800 mt-0.5">&nbsp;</div>
+                  </div>
+                  <div class="px-3 py-1.5 text-center bg-slate-50 min-w-[80px]">
+                    <div class="text-[9px] font-black text-indigo-900 uppercase tracking-widest">득점 / 만점</div>
+                    <div class="text-sm font-black text-slate-900 font-mono mt-0.5">
+                      <span class="text-slate-300 font-normal">____</span> / 100
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 문항 그리드: 2단 분할 -->
+            <div class="grid grid-cols-2 gap-x-5 gap-y-1.5">
+              <!-- 좌측 열 -->
+              <div class="flex flex-col gap-1.5">
+                ${col1.map((item, i) => renderQuestionItem(item, i + 1)).join('')}
+              </div>
+              <!-- 우측 열 -->
+              <div class="flex flex-col gap-1.5">
+                ${col2.map((item, i) => renderQuestionItem(item, mid + i + 1)).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- 하단 푸터 & 통과 기준 -->
+          <div class="pt-3 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500 mt-2">
+            <div class="flex items-center gap-3">
+              <span>🎯 합격 기준: <strong>80점 이상 (맞은 개수: ${Math.ceil(testWords.length * 0.8)}개 이상)</strong></span>
+              <span class="text-slate-300">|</span>
+              <span>재시험 여부: [ &nbsp; ] 통과 &nbsp;&nbsp; [ &nbsp; ] 오답 클리닉 후 재시험</span>
+            </div>
+            <div class="flex items-center gap-2 font-mono">
+              <span>담당 강사 확인 날인: ____________ (인)</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // 4. 채점용 정답 및 해설표 (Answer Key Sheet)
+      if (this.testIncludeAnswers) {
+        html += `
+          <div class="studio-a4-sheet studio-test-answer-sheet flex flex-col justify-between" style="page-break-after: always; break-after: page;">
+            <div>
+              <!-- 정답지 헤더 -->
+              <div class="border-b-2 border-emerald-800 pb-3 mb-3">
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <div class="flex items-center gap-1.5 font-mono font-black text-emerald-950 tracking-wider">
+                    <span>VERITAS ENGLISH</span>
+                    <span class="text-slate-400 font-normal">|</span>
+                    <span class="text-emerald-700 font-bold font-sans">Teacher's Quick Scoring Key</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 font-semibold truncate max-w-[280px]">
+                    ${escapeHtml(meta.title || '베리타스 단어장')}
+                  </div>
+                </div>
+
+                <div class="flex items-end justify-between gap-4 mt-2">
+                  <div>
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="px-2 py-0.5 rounded bg-emerald-700 text-white font-black text-xs font-mono">${dayKey} 정답표</span>
+                      <span class="text-xs font-bold text-slate-600 font-sans">빠른 채점 및 오답 분석용 정답지</span>
+                    </div>
+                    <h2 class="text-xl font-black text-slate-900 tracking-tight font-serif">
+                      ${dayKey} 어휘 성취도 평가 정답 및 해설표
+                    </h2>
+                  </div>
+
+                  <div class="text-right text-xs text-slate-600 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+                    <div>문항 배점: <strong>${pointPerItem}점</strong> (총 ${testWords.length}문항)</div>
+                    <div class="text-[10px] text-emerald-800 font-bold mt-0.5">합격 기준: 80점 이상</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2단 정답 테이블 -->
+              <div class="grid grid-cols-2 gap-x-5 gap-y-2">
+                <!-- 좌측 정답 테이블 -->
+                <div class="border border-slate-200 rounded-lg overflow-hidden">
+                  <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-slate-100 text-slate-700 font-bold text-[11px] border-b border-slate-200">
+                      <tr>
+                        <th class="py-1 px-2 w-8 text-center font-mono">No</th>
+                        <th class="py-1 px-2 w-28">표제어</th>
+                        <th class="py-1 px-1.5 w-10 text-center font-mono">품사</th>
+                        <th class="py-1 px-2">정답 뜻</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-[11px]">
+                      ${col1.map((item, i) => `
+                        <tr class="${i % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}">
+                          <td class="py-1 px-2 text-center font-mono font-bold text-slate-400">${String(i + 1).padStart(2, '0')}</td>
+                          <td class="py-1 px-2 font-bold font-serif text-slate-900">${escapeHtml(item.word)}</td>
+                          <td class="py-1 px-1.5 text-center text-slate-500 font-mono text-[10px]">${escapeHtml(item.pos || '')}</td>
+                          <td class="py-1 px-2 text-slate-700 font-medium">${escapeHtml(item.meaning)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- 우측 정답 테이블 -->
+                <div class="border border-slate-200 rounded-lg overflow-hidden">
+                  <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-slate-100 text-slate-700 font-bold text-[11px] border-b border-slate-200">
+                      <tr>
+                        <th class="py-1 px-2 w-8 text-center font-mono">No</th>
+                        <th class="py-1 px-2 w-28">표제어</th>
+                        <th class="py-1 px-1.5 w-10 text-center font-mono">품사</th>
+                        <th class="py-1 px-2">정답 뜻</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-[11px]">
+                      ${col2.map((item, i) => `
+                        <tr class="${i % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}">
+                          <td class="py-1 px-2 text-center font-mono font-bold text-slate-400">${String(mid + i + 1).padStart(2, '0')}</td>
+                          <td class="py-1 px-2 font-bold font-serif text-slate-900">${escapeHtml(item.word)}</td>
+                          <td class="py-1 px-1.5 text-center text-slate-500 font-mono text-[10px]">${escapeHtml(item.pos || '')}</td>
+                          <td class="py-1 px-2 text-slate-700 font-medium">${escapeHtml(item.meaning)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- 대표 예문 및 해석 미리보기 요약 (상위 4제 문맥 확인) -->
+              <div class="mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                <div class="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                  <span class="text-[11px]">단원 주요 표제어 실전 문맥 예문 (심화 학습 참고용)</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-[10.5px] text-slate-600">
+                  ${testWords.slice(0, 4).map(item => `
+                    <div class="p-1.5 bg-white rounded border border-slate-100">
+                      <div class="font-bold font-serif text-slate-800">${escapeHtml(item.word)}: <span class="font-normal font-sans text-slate-700 text-[10px]">${escapeHtml(item.example)}</span></div>
+                      <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(item.exampleMeaning)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- 교사 총평 및 클리닉 체크 -->
+            <div class="pt-3 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-600 mt-2">
+              <div class="flex items-center gap-4">
+                <span><strong>[ 학생 평가 피드백 ]</strong> 맞은 개수: ____ / ${testWords.length}개</span>
+                <span>취약 유형: [ &nbsp; ] 파생어 &nbsp; [ &nbsp; ] 다의어 &nbsp; [ &nbsp; ] 스펠링 오류</span>
+              </div>
+              <div>
+                <span>채점 교사: ________________ (서명)</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return html;
+    }
+
     /**
      * 표제어의 의미와 품사에 부합하는 100% 자연스러운 문맥형 대화문 생성기
      */
@@ -2108,6 +2553,7 @@
      */
     reshuffle() {
       this.shuffleSeed = (this.shuffleSeed || 0) + 1;
+      this.testSeed = (this.testSeed || 0) + 1;
       this.refreshPaper();
     }
 

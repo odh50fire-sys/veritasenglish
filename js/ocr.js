@@ -850,6 +850,25 @@ class OCREngine {
             };
         }
 
+        // 테마 특강 실전 마스터 5종 확인
+        if (this.currentBookId && this.currentBookId.startsWith('theme-')) {
+            const themeList = window.THEMED_VOCABULARY_COLLECTIONS || [];
+            const themeCol = themeList.find(c => c.id === this.currentBookId) || themeList[0];
+            const allThemeWords = window.THEMED_VOCABULARY_WORDS_DATA || [];
+            const pool = themeCol ? allThemeWords.filter(r => r.collectionId === themeCol.id) : [];
+            return {
+                id: themeCol ? themeCol.id : this.currentBookId,
+                title: themeCol ? themeCol.title : '실전 테마 마스터 어휘',
+                badge: themeCol ? `${themeCol.badge} • DAY 01 ~ DAY ${String(themeCol.totalDays || 10).padStart(2, '0')} (총 ${pool.length}단어)` : '테마 특강',
+                description: themeCol ? themeCol.description : '',
+                totalDays: themeCol ? themeCol.totalDays : 10,
+                isNeungryul: false,
+                isNeungryulEtym: false,
+                isThemed: true,
+                dataPool: pool
+            };
+        }
+
         // AI 맞춤 생성 단어장 확인
         const customCols = window.storage ? window.storage.getCustomCollections() : [];
         const customCol = customCols.find(c => c.id === this.currentBookId);
