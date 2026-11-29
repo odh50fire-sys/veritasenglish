@@ -178,11 +178,16 @@ class FlashcardEngine {
     }
 
     /**
-     * 세션 체크포인트 관리 (중도 이탈 방지)
+     * 세션 체크포인트 관리 (중도 이탈 방지) - 학습자 아이디별 키 격리
      */
+    getSessionStorageKey() {
+        const userId = (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId) || 'user_default';
+        return `veritas_${userId}_flashcard_session`;
+    }
+
     getSavedCheckpoint() {
         try {
-            const raw = localStorage.getItem('veritas_flashcard_session');
+            const raw = localStorage.getItem(this.getSessionStorageKey());
             if (!raw) return null;
             const session = JSON.parse(raw);
             const today = window.storage ? window.storage.getTodayDateString() : new Date().toISOString().slice(0, 10);
@@ -210,7 +215,7 @@ class FlashcardEngine {
                 reviewedSession: { ...this.reviewedSession },
                 timestamp: Date.now()
             };
-            localStorage.setItem('veritas_flashcard_session', JSON.stringify(session));
+            localStorage.setItem(this.getSessionStorageKey(), JSON.stringify(session));
         } catch (e) {
             console.error('Failed to save flashcard checkpoint:', e);
         }
@@ -218,7 +223,7 @@ class FlashcardEngine {
 
     clearSessionCheckpoint() {
         try {
-            localStorage.removeItem('veritas_flashcard_session');
+            localStorage.removeItem(this.getSessionStorageKey());
             this.hideResumeBanner();
         } catch (e) {
             console.error('Failed to clear flashcard checkpoint:', e);
@@ -400,6 +405,13 @@ class FlashcardEngine {
         if (this.deck.length === 0) {
             if (container) container.classList.add('hidden');
             if (emptyView) emptyView.classList.remove('hidden');
+            return;
+        }
+
+        // 현재 인덱스가 덱 길이를 초과한 경우 완료 화면으로 정상 전환
+        if (this.currentIndex >= this.deck.length) {
+            this.clearSessionCheckpoint();
+            this.renderCompletionScreen();
             return;
         }
 
@@ -675,6 +687,70 @@ class FlashcardEngine {
             // 플로팅 툴팁이 없는 환경에서는 바로 모달 인스펙터 오픈
             window.readingEngine.openWordInspector(cleanWord, sentenceEn, sentenceKo);
         }
+    }
+
+    /**
+     * 예문에서 단어장에 추가한 신규 단어를 현재 활성 플래시카드 덱에 즉시 동적 주입
+     */
+    appendWordToActiveDeck(newWord) {
+        if (!newWord || !newWord.id) return;
+        if (!Array.isArray(this.deck)) this.deck = [];
+        if (!Array.isArray(this.sessionInitialDeck)) this.sessionInitialDeck = [];
+
+        // 중복 단어 방지
+        const cleanTarget = (newWord.word || '').trim().toLowerCase();
+        const exists = this.deck.some(w => w.id === newWord.id || (w.word && w.word.trim().toLowerCase() === cleanTarget));
+        if (exists) return;
+
+        // 현재 덱에 즉시 삽입 (현재 카드의 바로 다음 순서로 배치하여 즉시 학습 가능하게 함)
+        if (this.deck.length === 0) {
+            this.deck = [newWord];
+            this.currentIndex = 0;
+        } else {
+            const insertIdx = Math.min(this.currentIndex + 1, this.deck.length);
+            this.deck.splice(insertIdx, 0, newWord);
+        }
+        this.sessionInitialDeck.push(newWord);
+
+        // UI 카운터 및 진행률 바 실시간 갱신
+        const total = this.deck.length;
+        const current = Math.min(this.currentIndex + 1, total);
+        const countText = document.getElementById('fc-counter-text');
+        const progressBar = document.getElementById('fc-progress-bar');
+        if (countText) countText.textContent = `${current} / ${total}`;
+        if (progressBar) progressBar.style.width = `${Math.round((current / total) * 100)}%`;
+
+        const compView = document.getElementById('flashcard-completion-view');
+        const activeView = document.getElementById('flashcard-active-view');
+        const emptyView = document.getElementById('flashcard-empty-view');
+
+        if (compView && !compView.classList.contains('hidden')) {
+            compView.classList.add('hidden');
+            if (activeView) activeView.classList.remove('hidden');
+            this.currentIndex = this.deck.length - 1;
+            this.renderCard();
+        } else if (emptyView && !emptyView.classList.contains('hidden')) {
+            emptyView.classList.add('hidden');
+            if (activeView) activeView.classList.remove('hidden');
+            this.currentIndex = 0;
+            this.renderCard();
+        }
+
+        this.saveSessionCheckpoint();
+    }
+
+    /**
+     * 사용자 전환 시 메모리 캐시 및 세션 완전 초기화
+     */
+    resetForNewUser() {
+        this.clearSessionCheckpoint();
+        this.deck = [];
+        this.sessionInitialDeck = [];
+        this.sessionHardWords = [];
+        this.currentIndex = 0;
+        this.isFlipped = false;
+        this.reviewedSession = { total: 0, easy: 0, good: 0, hard: 0 };
+        this.loadDeck('today', null, true);
     }
 }
 

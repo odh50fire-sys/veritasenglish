@@ -11,11 +11,23 @@
 
 class OnboardingEngine {
     constructor() {
-        this.storageKey = 'veritas_starter_quest_v1';
-        this.welcomeStorageKey = 'veritas_welcome_shown_v1';
-        this.dismissForeverKey = 'veritas_starter_quest_done_v1';
         this.status = this.loadQuestStatus();
         this.init();
+    }
+
+    getStorageKey() {
+        const userId = (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId) || 'user_default';
+        return `veritas_${userId}_starter_quest_v1`;
+    }
+
+    getWelcomeStorageKey() {
+        const userId = (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId) || 'user_default';
+        return `veritas_${userId}_welcome_shown_v1`;
+    }
+
+    getDismissForeverKey() {
+        const userId = (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId) || 'user_default';
+        return `veritas_${userId}_starter_quest_done_v1`;
     }
 
     init() {
@@ -39,14 +51,14 @@ class OnboardingEngine {
      * 영구 소멸 플래그 확인
      */
     _isDismissedForever() {
-        return localStorage.getItem(this.dismissForeverKey) === 'true';
+        return localStorage.getItem(this.getDismissForeverKey()) === 'true';
     }
 
     /**
      * 영구 소멸 플래그 설정 후 위젯 숨김
      */
     _dismissForever() {
-        localStorage.setItem(this.dismissForeverKey, 'true');
+        localStorage.setItem(this.getDismissForeverKey(), 'true');
         setTimeout(() => this._hideQuestWidget(), 2500);
     }
 
@@ -73,7 +85,7 @@ class OnboardingEngine {
      * - EXP 추가 지급 없이 위젯만 즉시 소멸
      */
     _checkLegacyCompletion() {
-        const rawQuest = localStorage.getItem(this.storageKey);
+        const rawQuest = localStorage.getItem(this.getStorageKey());
         if (rawQuest) return; // 이미 퀘스트 데이터 있으면 신규 사용자 → 스킵
 
         const hasLevelTest = window.storage &&
@@ -109,7 +121,7 @@ class OnboardingEngine {
         };
 
         try {
-            const raw = localStorage.getItem(this.storageKey);
+            const raw = localStorage.getItem(this.getStorageKey());
             if (!raw) return defaultStatus;
             const parsed = JSON.parse(raw);
             return { ...defaultStatus, ...parsed };
@@ -123,7 +135,7 @@ class OnboardingEngine {
      */
     saveQuestStatus() {
         try {
-            localStorage.setItem(this.storageKey, JSON.stringify(this.status));
+            localStorage.setItem(this.getStorageKey(), JSON.stringify(this.status));
         } catch (e) {}
     }
 
@@ -131,7 +143,7 @@ class OnboardingEngine {
      * 첫 방문 환영 모달 체크
      */
     checkFirstVisitWelcome() {
-        const welcomeShown = localStorage.getItem(this.welcomeStorageKey);
+        const welcomeShown = localStorage.getItem(this.getWelcomeStorageKey());
         const hasHistory = window.storage && window.storage.userProfile &&
                            Array.isArray(window.storage.userProfile.levelTestHistory) &&
                            window.storage.userProfile.levelTestHistory.length > 0;
@@ -139,7 +151,23 @@ class OnboardingEngine {
         // 아직 레벨테스트를 본 적이 없고 웰컴 모달을 보지 않은 경우 웰컴 모달 표시
         if (!welcomeShown && !hasHistory) {
             this.openWelcomeModal();
-            localStorage.setItem(this.welcomeStorageKey, 'true');
+            localStorage.setItem(this.getWelcomeStorageKey(), 'true');
+        }
+    }
+
+    /**
+     * 사용자 전환 시 온보딩 상태 완전 재동기화
+     */
+    resetForNewUser() {
+        this.status = this.loadQuestStatus();
+        const container = document.getElementById('dashboard-starter-quest-container');
+        if (container) {
+            if (this._isDismissedForever()) {
+                container.classList.add('hidden');
+            } else {
+                container.classList.remove('hidden');
+                this.renderDashboardQuest();
+            }
         }
     }
 

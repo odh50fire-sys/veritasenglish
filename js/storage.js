@@ -576,10 +576,10 @@ class StorageManager {
 
     loadAll() {
         try {
-            // 기존 Proxy 비동기화 이슈로 레거시 키에만 남아있거나 사용자 키에만 남아있는 데이터를 안전하게 병합/복구
+            const isDefaultUser = (this.userRegistry && this.userRegistry.activeUserId) === 'user_default';
             const userWordsKey = this.getStorageKey('WORDS');
             const rawUserWords = localStorage.getItem(userWordsKey);
-            const rawLegacyWords = localStorage.getItem(LEGACY_STORAGE_KEYS.WORDS);
+            const rawLegacyWords = isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.WORDS) : null;
 
             let parsedUserWords = [];
             let parsedLegacyWords = [];
@@ -587,24 +587,24 @@ class StorageManager {
             try { if (rawLegacyWords) parsedLegacyWords = JSON.parse(rawLegacyWords); } catch (e) {}
 
             if (Array.isArray(parsedUserWords) && parsedUserWords.length > 0) {
-                //もし 레거시 키에 더 많은 등록 단어가 있다면(또는 사용자 키가 기본 샘플만 있다면) 병합
+                // 기본 사용자의 경우 레거시 키에 더 많은 등록 단어가 있다면 병합 복구
                 const isUserOnlySamples = parsedUserWords.every(w => String(w.id || '').startsWith('sample-'));
-                const hasLegacyRealWords = Array.isArray(parsedLegacyWords) && parsedLegacyWords.some(w => !String(w.id || '').startsWith('sample-'));
+                const hasLegacyRealWords = isDefaultUser && Array.isArray(parsedLegacyWords) && parsedLegacyWords.some(w => !String(w.id || '').startsWith('sample-'));
                 if (isUserOnlySamples && hasLegacyRealWords) {
                     this.words = parsedLegacyWords;
                     localStorage.setItem(userWordsKey, JSON.stringify(this.words));
                 } else {
                     this.words = parsedUserWords;
                 }
-            } else if (Array.isArray(parsedLegacyWords) && parsedLegacyWords.length > 0) {
+            } else if (isDefaultUser && Array.isArray(parsedLegacyWords) && parsedLegacyWords.length > 0) {
                 this.words = parsedLegacyWords;
                 localStorage.setItem(userWordsKey, JSON.stringify(this.words));
             } else {
-                // 초기 진입 시 샘플 단어 자동 주입 제거 (완전한 클린 상태 유지)
+                // 신규/타 아이디 생성 시 완전한 클린 상태 유지 (타 아이디 데이터 누출 원천 차단)
                 this.words = [];
             }
 
-            // 사용자 요청: 자동 16개 샘플 단어(sample-*) 제거
+            // 자동 16개 샘플 단어(sample-*) 제거
             if (Array.isArray(this.words) && this.words.length > 0) {
                 const hadSamples = this.words.some(w => String(w.id || '').startsWith('sample-'));
                 if (hadSamples) {
@@ -628,71 +628,77 @@ class StorageManager {
                 });
             }
 
-            const rawSettings = localStorage.getItem(this.getStorageKey('SETTINGS')) || localStorage.getItem(LEGACY_STORAGE_KEYS.SETTINGS);
+            const rawSettings = localStorage.getItem(this.getStorageKey('SETTINGS')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.SETTINGS) : null);
             if (rawSettings) {
                 this.settings = { ...this.settings, ...JSON.parse(rawSettings) };
             }
 
-            const rawPlans = localStorage.getItem(this.getStorageKey('PLANS')) || localStorage.getItem(LEGACY_STORAGE_KEYS.PLANS);
+            const rawPlans = localStorage.getItem(this.getStorageKey('PLANS')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.PLANS) : null);
             if (rawPlans) {
                 this.plans = JSON.parse(rawPlans);
+            } else {
+                this.plans = {};
             }
 
-            const rawBookmarks = localStorage.getItem(this.getStorageKey('BOOKMARKS')) || localStorage.getItem(LEGACY_STORAGE_KEYS.BOOKMARKS);
+            const rawBookmarks = localStorage.getItem(this.getStorageKey('BOOKMARKS')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.BOOKMARKS) : null);
             if (rawBookmarks) {
                 this.bookmarks = JSON.parse(rawBookmarks);
+            } else {
+                this.bookmarks = [];
             }
 
-            const rawHistory = localStorage.getItem(this.getStorageKey('HISTORY')) || localStorage.getItem(LEGACY_STORAGE_KEYS.HISTORY);
+            const rawHistory = localStorage.getItem(this.getStorageKey('HISTORY')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.HISTORY) : null);
             if (rawHistory) {
                 this.history = JSON.parse(rawHistory);
+            } else {
+                this.history = [];
             }
 
-            const rawMissions = localStorage.getItem(this.getStorageKey('DAILY_MISSIONS')) || localStorage.getItem(LEGACY_STORAGE_KEYS.DAILY_MISSIONS);
+            const rawMissions = localStorage.getItem(this.getStorageKey('DAILY_MISSIONS')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.DAILY_MISSIONS) : null);
             if (rawMissions) {
                 this.dailyMissions = JSON.parse(rawMissions);
+            } else {
+                this.dailyMissions = {};
             }
 
-            const rawReadingRecords = localStorage.getItem(this.getStorageKey('READING_RECORDS')) || localStorage.getItem(LEGACY_STORAGE_KEYS.READING_RECORDS);
+            const rawReadingRecords = localStorage.getItem(this.getStorageKey('READING_RECORDS')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.READING_RECORDS) : null);
             if (rawReadingRecords) {
                 this.readingRecords = JSON.parse(rawReadingRecords);
             } else {
                 this.readingRecords = {};
             }
 
-            const rawProfile = localStorage.getItem(this.getStorageKey('USER_PROFILE')) || localStorage.getItem(LEGACY_STORAGE_KEYS.USER_PROFILE);
+            const rawProfile = localStorage.getItem(this.getStorageKey('USER_PROFILE')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.USER_PROFILE) : null);
             if (rawProfile) {
                 this.userProfile = { ...this.userProfile, ...JSON.parse(rawProfile) };
             }
 
-            const rawWrongAnswers = localStorage.getItem(this.getStorageKey('WRONG_ANSWERS')) || localStorage.getItem(LEGACY_STORAGE_KEYS.WRONG_ANSWERS);
-            if (rawWrongAnswers) {
-                this.wrongAnswers = JSON.parse(rawWrongAnswers);
-            }
+            const rawWrongAnswers = localStorage.getItem(this.getStorageKey('WRONG_ANSWERS')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.WRONG_ANSWERS) : null);
+            this.wrongAnswers = rawWrongAnswers ? JSON.parse(rawWrongAnswers) : [];
 
-            const rawMockExams = localStorage.getItem(this.getStorageKey('MOCK_EXAMS')) || localStorage.getItem(LEGACY_STORAGE_KEYS.MOCK_EXAMS);
-            if (rawMockExams) {
-                this.mockExams = JSON.parse(rawMockExams);
-            }
+            const rawMockExams = localStorage.getItem(this.getStorageKey('MOCK_EXAMS')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.MOCK_EXAMS) : null);
+            this.mockExams = rawMockExams ? JSON.parse(rawMockExams) : [];
 
-            const rawCustomColls = localStorage.getItem(this.getStorageKey('CUSTOM_COLLECTIONS')) || localStorage.getItem(LEGACY_STORAGE_KEYS.CUSTOM_COLLECTIONS);
+            const rawCustomColls = localStorage.getItem(this.getStorageKey('CUSTOM_COLLECTIONS')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.CUSTOM_COLLECTIONS) : null);
             this.customCollections = rawCustomColls ? JSON.parse(rawCustomColls) : [];
 
-            const rawCustomWords = localStorage.getItem(this.getStorageKey('CUSTOM_WORDS')) || localStorage.getItem(LEGACY_STORAGE_KEYS.CUSTOM_WORDS);
+            const rawCustomWords = localStorage.getItem(this.getStorageKey('CUSTOM_WORDS')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.CUSTOM_WORDS) : null);
             this.customWords = rawCustomWords ? JSON.parse(rawCustomWords) : [];
 
-            const rawSchool = localStorage.getItem(this.getStorageKey('SCHOOL_PROFILE')) || localStorage.getItem(LEGACY_STORAGE_KEYS.SCHOOL_PROFILE);
+            const rawSchool = localStorage.getItem(this.getStorageKey('SCHOOL_PROFILE')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.SCHOOL_PROFILE) : null);
             if (rawSchool) {
                 try {
                     this.schoolProfile = { ...this.schoolProfile, ...JSON.parse(rawSchool) };
                 } catch (e) {}
             }
 
-            const rawExt = localStorage.getItem(this.getStorageKey('EXTERNAL_STUDIES')) || localStorage.getItem(LEGACY_STORAGE_KEYS.EXTERNAL_STUDIES);
+            const rawExt = localStorage.getItem(this.getStorageKey('EXTERNAL_STUDIES')) || (isDefaultUser ? localStorage.getItem(LEGACY_STORAGE_KEYS.EXTERNAL_STUDIES) : null);
             if (rawExt) {
                 try {
                     this.externalStudies = JSON.parse(rawExt);
                 } catch (e) {}
+            } else {
+                this.externalStudies = [];
             }
 
             // 출석(Streak) 일자 갱신 검사
@@ -1411,13 +1417,19 @@ class StorageManager {
             }
         });
 
-        if (activeUnitKeys.size === 0) return 0;
+        const today = this.getTodayDateString();
+        // 오늘 일자의 퀴즈 완료 단어가 최소 1개 이상 있는지 확인
+        const hasTodayQuizDone = this.words.some(w => w.planDate === today && w.quizDone);
 
         let syncedCount = 0;
         this.words.forEach(w => {
             if (!w.isReadingPassage && w.flashcardDone) {
                 const k = this.getWordUnitKey(w);
-                if (k && activeUnitKeys.has(k)) {
+                const isMatchingUnit = k && activeUnitKeys.has(k);
+                // 오늘 학습한 단어이고 플래시카드를 완료했으며 오늘 퀴즈를 치른 경우 (예문 추가 어휘 및 개별 등록 단어 포함)
+                const isTodayWordWithActiveQuiz = hasTodayQuizDone && w.planDate === today;
+
+                if (isMatchingUnit || isTodayWordWithActiveQuiz) {
                     if (!w.quizDone || !w.studyCompleted) {
                         w.quizDone = true;
                         w.studyCompleted = true;
@@ -1567,9 +1579,8 @@ class StorageManager {
 
         // 3. e-Book 원서 완독 이력 역병합
         try {
-            const rawEbook = localStorage.getItem('veritas_ebook_progress');
-            if (rawEbook) {
-                const ebMap = JSON.parse(rawEbook);
+            const ebMap = this.getEBookProgress();
+            if (ebMap) {
                 Object.entries(ebMap).forEach(([bId, p]) => {
                     if (p && p.completed) {
                         const book = (window.EBOOK_BOOKS_DATA || []).find(b => b.id === bId);
@@ -1661,9 +1672,8 @@ class StorageManager {
         // e-Book 완독 수
         let ebookCompleted = 0;
         try {
-            const raw = localStorage.getItem('veritas_ebook_progress');
-            if (raw) {
-                const map = JSON.parse(raw);
+            const map = this.getEBookProgress();
+            if (map) {
                 ebookCompleted = Object.values(map).filter(v => v && v.completed).length;
             }
         } catch (e) {}
@@ -1893,10 +1903,36 @@ class StorageManager {
     // 원어민 시리즈 및 80개 단원 (Series & Units) 완독 관리
     // ------------------------------------------------------------------------
 
+    getEBookProgressStorageKey() {
+        const userId = (this.userRegistry && this.userRegistry.activeUserId) || 'user_default';
+        return `veritas_${userId}_ebook_progress`;
+    }
+
+    getEBookProgress() {
+        try {
+            const key = this.getEBookProgressStorageKey();
+            const raw = localStorage.getItem(key);
+            if (raw) return JSON.parse(raw);
+            if ((this.userRegistry && this.userRegistry.activeUserId) === 'user_default') {
+                const legRaw = localStorage.getItem('veritas_ebook_progress');
+                if (legRaw) return JSON.parse(legRaw);
+            }
+            return {};
+        } catch (e) {
+            return {};
+        }
+    }
+
     getNativeCompletedUnits() {
         try {
-            const raw = localStorage.getItem('veritas_native_completed_units');
-            return raw ? JSON.parse(raw) : [];
+            const key = this.getNativeCompletedUnitsKey();
+            const raw = localStorage.getItem(key);
+            if (raw) return JSON.parse(raw);
+            if ((this.userRegistry && this.userRegistry.activeUserId) === 'user_default') {
+                const legRaw = localStorage.getItem('veritas_native_completed_units');
+                if (legRaw) return JSON.parse(legRaw);
+            }
+            return [];
         } catch (e) {
             return [];
         }
@@ -1914,7 +1950,7 @@ class StorageManager {
         if (!list.includes(unitId)) {
             list.push(unitId);
             try {
-                localStorage.setItem('veritas_native_completed_units', JSON.stringify(list));
+                localStorage.setItem(this.getNativeCompletedUnitsKey(), JSON.stringify(list));
             } catch (e) {
                 console.error('Failed to save native completed unit:', e);
             }
@@ -3926,7 +3962,6 @@ class StorageManager {
         try {
             const key = this.getStorageKey('SCHOOL_PROFILE');
             localStorage.setItem(key, JSON.stringify(this.schoolProfile));
-            localStorage.setItem(LEGACY_STORAGE_KEYS.SCHOOL_PROFILE, JSON.stringify(this.schoolProfile));
         } catch (e) {
             console.error('Failed to save school profile:', e);
         }
@@ -3947,7 +3982,6 @@ class StorageManager {
         try {
             const key = this.getStorageKey('EXTERNAL_STUDIES');
             localStorage.setItem(key, JSON.stringify(this.externalStudies));
-            localStorage.setItem(LEGACY_STORAGE_KEYS.EXTERNAL_STUDIES, JSON.stringify(this.externalStudies));
         } catch (e) {
             console.error('Failed to save external studies:', e);
         }
@@ -4184,11 +4218,8 @@ class StorageManager {
     isBookCompleted(bookId) {
         if (!bookId) return false;
         try {
-            const raw = localStorage.getItem('veritas_ebook_progress');
-            if (raw) {
-                const prog = JSON.parse(raw);
-                if (prog[bookId] && prog[bookId].completed) return true;
-            }
+            const prog = this.getEBookProgress();
+            if (prog && prog[bookId] && prog[bookId].completed) return true;
         } catch (e) {}
         if (window.ebookEngine && window.ebookEngine.readingProgress) {
             return !!(window.ebookEngine.readingProgress[bookId]?.completed);

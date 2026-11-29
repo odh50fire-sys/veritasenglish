@@ -129,16 +129,23 @@ class QuizEngine {
             return;
         }
 
-        // 요구사항 7: 취약 단어 우선 출제 & 중복 단어 엄격 배제 (Set 기반)
-        const weakList = candidatePool.filter(w => (w.failCount && w.failCount > 0) || w.stage === 1 || w.lastRating === 'hard');
-        const normalList = candidatePool.filter(w => !weakList.some(item => item.id === w.id));
+        // 요구사항 7: 신규 등록 단어 & 취약 단어 우선 출제 & 중복 단어 엄격 배제 (Set 기반)
+        // 새로 추가된 단어(플래시카드 예문 어휘, 커스텀 단어) 또는 아직 퀴즈를 보지 않은 오늘의 단어를 최우선순위로 승격
+        const urgentNewWords = candidatePool.filter(w => (w.tag && (w.tag.includes('예문') || w.tag.includes('추가'))) || w.isCustomWord || (!w.quizDone && w.planDate === today));
+        const urgentIds = new Set(urgentNewWords.map(item => item.id));
+
+        const weakList = candidatePool.filter(w => !urgentIds.has(w.id) && ((w.failCount && w.failCount > 0) || w.stage === 1 || w.lastRating === 'hard'));
+        const weakIds = new Set(weakList.map(item => item.id));
+
+        const normalList = candidatePool.filter(w => !urgentIds.has(w.id) && !weakIds.has(w.id));
 
         // 각 그룹 무작위 셔플
+        urgentNewWords.sort(() => Math.random() - 0.5);
         weakList.sort(() => Math.random() - 0.5);
         normalList.sort(() => Math.random() - 0.5);
 
-        // 취약 단어를 앞쪽에 우선 배치
-        const prioritized = [...weakList, ...normalList];
+        // 신규/예문 추가 단어 -> 취약 단어 -> 일반 단어 순으로 우선 배치
+        const prioritized = [...urgentNewWords, ...weakList, ...normalList];
 
         // 중복 단어 배제
         const seenWords = new Set();

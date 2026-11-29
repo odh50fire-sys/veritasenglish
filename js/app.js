@@ -295,6 +295,30 @@ class AppController {
         if (window.wrongNote && typeof window.wrongNote.renderStats === 'function') {
             window.wrongNote.renderStats();
         }
+
+        // 각 하위 엔진 상태 및 메모리 캐시 완전 초기화 동기화 (학습자 간 데이터 교차 오염 방지)
+        if (window.flashcardEngine && typeof window.flashcardEngine.resetForNewUser === 'function') {
+            window.flashcardEngine.resetForNewUser();
+        }
+        if (window.ebookEngine && typeof window.ebookEngine.loadProgress === 'function') {
+            window.ebookEngine.loadProgress();
+        }
+        if (window.nativeExpressionsEngine && typeof window.nativeExpressionsEngine.reloadBookmarks === 'function') {
+            window.nativeExpressionsEngine.reloadBookmarks();
+        }
+        if (window.aiTutorEngine && typeof window.aiTutorEngine.reloadHistory === 'function') {
+            window.aiTutorEngine.reloadHistory();
+        }
+        if (window.dictionaryEngine && typeof window.dictionaryEngine.render === 'function') {
+            window.dictionaryEngine.render();
+        }
+        if (window.plannerEngine && typeof window.plannerEngine.render === 'function') {
+            window.plannerEngine.render();
+        }
+        if (window.onboardingEngine && typeof window.onboardingEngine.resetForNewUser === 'function') {
+            window.onboardingEngine.resetForNewUser();
+        }
+
         if (this.currentTab === 'dashboard') {
             this.renderDashboard();
         } else {
@@ -661,12 +685,12 @@ class AppController {
                     window.flashcardEngine.renderCard();
                 } else if (window.flashcardEngine.getSavedCheckpoint()) {
                     window.flashcardEngine.showResumeBannerIfAvailable();
-                    if (!window.flashcardEngine.deck || window.flashcardEngine.deck.length === 0) {
-                        window.flashcardEngine.loadDeck(window.flashcardEngine.currentFilter || 'today');
+                    if (!window.flashcardEngine.deck || window.flashcardEngine.deck.length === 0 || window.flashcardEngine.currentIndex >= window.flashcardEngine.deck.length) {
+                        window.flashcardEngine.loadDeck(window.flashcardEngine.currentFilter || 'today', null, true);
                     }
                 } else {
-                    if (!window.flashcardEngine.deck || window.flashcardEngine.deck.length === 0) {
-                        window.flashcardEngine.loadDeck(window.flashcardEngine.currentFilter || 'today');
+                    if (!window.flashcardEngine.deck || window.flashcardEngine.deck.length === 0 || window.flashcardEngine.currentIndex >= window.flashcardEngine.deck.length) {
+                        window.flashcardEngine.loadDeck(window.flashcardEngine.currentFilter || 'today', null, true);
                     } else {
                         window.flashcardEngine.renderCard();
                     }

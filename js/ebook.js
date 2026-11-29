@@ -71,11 +71,22 @@ class EBookEngine {
         console.log('📖 EBookEngine V2 initialized with', this.books.length, 'books across', this.seriesList.length, 'series.');
     }
 
+    getProgressStorageKey() {
+        const userId = (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId) || 'user_default';
+        return `veritas_${userId}_ebook_progress`;
+    }
+
     loadProgress() {
         try {
-            const saved = localStorage.getItem('veritas_ebook_progress');
+            const key = this.getProgressStorageKey();
+            let saved = localStorage.getItem(key);
+            if (!saved && (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId === 'user_default')) {
+                saved = localStorage.getItem('veritas_ebook_progress');
+            }
             if (saved) {
                 this.readingProgress = JSON.parse(saved);
+            } else {
+                this.readingProgress = {};
             }
         } catch (e) {
             this.readingProgress = {};
@@ -84,7 +95,7 @@ class EBookEngine {
 
     saveProgress() {
         try {
-            localStorage.setItem('veritas_ebook_progress', JSON.stringify(this.readingProgress));
+            localStorage.setItem(this.getProgressStorageKey(), JSON.stringify(this.readingProgress));
         } catch (e) {
             console.error('Failed to save ebook progress:', e);
         }

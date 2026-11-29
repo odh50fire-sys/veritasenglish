@@ -1164,9 +1164,9 @@ class PlannerEngine {
         }
         if (window.flashcardEngine) {
             if (dateWords.length > 0) {
-                window.flashcardEngine.loadDeck('today', dateWords);
+                window.flashcardEngine.loadDeck('today', dateWords, true);
             } else {
-                window.flashcardEngine.loadDeck('today');
+                window.flashcardEngine.loadDeck('today', null, true);
             }
         }
     }

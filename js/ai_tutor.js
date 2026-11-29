@@ -380,9 +380,18 @@
       this.toggle(false);
     }
 
+    getHistoryStorageKey() {
+      const userId = (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId) || 'user_default';
+      return `veritas_${userId}_ai_tutor_chat_history_v4`;
+    }
+
     loadHistory() {
       try {
-        const raw = localStorage.getItem(this.historyStorageKey);
+        const key = this.getHistoryStorageKey();
+        let raw = localStorage.getItem(key);
+        if (!raw && (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId === 'user_default')) {
+          raw = localStorage.getItem('veritas_ai_tutor_chat_history_v4');
+        }
         if (raw) return JSON.parse(raw);
       } catch (e) {
         console.warn('AI Tutor history load error:', e);
@@ -399,9 +408,16 @@
 
     saveHistory() {
       try {
-        localStorage.setItem(this.historyStorageKey, JSON.stringify(this.messages.slice(-30)));
+        localStorage.setItem(this.getHistoryStorageKey(), JSON.stringify(this.messages.slice(-30)));
       } catch (e) {
         console.warn('AI Tutor history save error:', e);
+      }
+    }
+
+    reloadHistory() {
+      this.messages = this.loadHistory();
+      if (typeof this.renderMessages === 'function') {
+        this.renderMessages();
       }
     }
 

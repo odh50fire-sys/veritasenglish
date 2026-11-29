@@ -22,8 +22,21 @@ class NativeExpressionsEngine {
 
         // 즐겨찾기 북마크 초기화
         this.bookmarks = [];
+        this.reloadBookmarks();
+    }
+
+    getBookmarkStorageKey() {
+        const userId = (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId) || 'user_default';
+        return `veritas_${userId}_native_bookmarks`;
+    }
+
+    reloadBookmarks() {
         try {
-            const raw = localStorage.getItem('veritas_native_bookmarks');
+            const key = this.getBookmarkStorageKey();
+            let raw = localStorage.getItem(key);
+            if (!raw && (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId === 'user_default')) {
+                raw = localStorage.getItem('veritas_native_bookmarks');
+            }
             this.bookmarks = raw ? JSON.parse(raw) : [];
         } catch (e) {
             this.bookmarks = [];
@@ -32,7 +45,7 @@ class NativeExpressionsEngine {
 
     saveBookmarks() {
         try {
-            localStorage.setItem('veritas_native_bookmarks', JSON.stringify(this.bookmarks));
+            localStorage.setItem(this.getBookmarkStorageKey(), JSON.stringify(this.bookmarks));
         } catch (e) {
             console.error('Failed to save native bookmarks:', e);
         }

@@ -3570,6 +3570,11 @@ class ReadingEngine {
         window.storage.words = [newWord, ...window.storage.words];
         window.storage.saveWords();
 
+        // 플래시카드 엔진이 활성화되어 있는 경우 현재 덱에 즉시 동적 주입
+        if (window.flashcardEngine && typeof window.flashcardEngine.appendWordToActiveDeck === 'function') {
+            window.flashcardEngine.appendWordToActiveDeck(newWord);
+        }
+
         if (window.dictionaryEngine && window.dictionaryEngine.render) {
             window.dictionaryEngine.render();
         }
@@ -3695,8 +3700,9 @@ class ReadingEngine {
         const exEn = customSentenceEn || foundInfo?.example_en || sentenceObj?.en || '';
         const exKo = customSentenceKo || foundInfo?.example_ko || sentenceObj?.ko || '';
 
+        let addedWord = null;
         if (window.storage && window.storage.addWord) {
-            window.storage.addWord({
+            addedWord = window.storage.addWord({
                 word: word,
                 partOfSpeech: pos,
                 meaning: meaning,
@@ -3704,6 +3710,11 @@ class ReadingEngine {
                 exampleMeaning: exKo,
                 tag: customSentenceEn ? '플래시카드 예문 어휘' : '독해 본문 어휘'
             });
+        }
+
+        // 플래시카드 엔진이 활성화되어 있는 경우 현재 덱에 즉시 동적 주입
+        if (addedWord && window.flashcardEngine && typeof window.flashcardEngine.appendWordToActiveDeck === 'function') {
+            window.flashcardEngine.appendWordToActiveDeck(addedWord);
         }
 
         const addBtn = document.getElementById('rf-tooltip-add-btn');
