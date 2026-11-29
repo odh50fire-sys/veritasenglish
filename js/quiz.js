@@ -24,6 +24,10 @@ class QuizEngine {
         this.userAnswers = [];
         this.isAnswered = false;
 
+        // 적응형 단계별 오답 추적 Set
+        this.previousStageWrongWordIds = new Set();
+        this.currentStageWrongWordIds = new Set();
+
         this.initKeyboardShortcuts();
     }
 
@@ -58,6 +62,8 @@ class QuizEngine {
      */
     setQuizScope(scope) {
         this.currentScope = scope;
+        this.previousStageWrongWordIds.clear();
+        this.currentStageWrongWordIds.clear();
         document.querySelectorAll('.quiz-scope-btn').forEach(btn => {
             btn.classList.toggle('active-subtab', btn.dataset.scope === scope);
         });
@@ -71,6 +77,11 @@ class QuizEngine {
         this.currentMode = mode;
         const scope = options.scope || this.currentScope || 'today';
         this.currentScope = scope;
+
+        if (!options.keepPriorWrong && !options.isRetryWrongOnly && !options.wordPool) {
+            this.previousStageWrongWordIds.clear();
+            this.currentStageWrongWordIds.clear();
+        }
 
         const allWords = (window.storage.words || []).filter(w => !w.isReadingPassage && !w.isGrammarUnit);
         const nonSamples = allWords.filter(w => !String(w.id || '').startsWith('sample-'));
@@ -120,43 +131,60 @@ class QuizEngine {
         }
 
         // 복습 스코프일 때는 오늘의 신규 학습 단어가 섞여 들어가지 않도록 allWords fallback 차단
-        if (candidatePool.length < 4 && scope !== 'review' && allWords.length >= 4) {
+        if (candidatePool.length < 4 && scope !== 'review' && allWords.length >= 4 && !options.isRetryWrongOnly) {
             candidatePool = [...allWords];
         }
 
-        if (candidatePool.length < 4) {
+        if (candidatePool.length < 4 && !options.isRetryWrongOnly) {
             alert('퀴즈를 진행하려면 최소 4개 이상의 단어가 필요합니다.');
             return;
         }
 
-        // 요구사항 7: 신규 등록 단어 & 취약 단어 우선 출제 & 중복 단어 엄격 배제 (Set 기반)
-        // 새로 추가된 단어(플래시카드 예문 어휘, 커스텀 단어) 또는 아직 퀴즈를 보지 않은 오늘의 단어를 최우선순위로 승격
-        const urgentNewWords = candidatePool.filter(w => (w.tag && (w.tag.includes('예문') || w.tag.includes('추가'))) || w.isCustomWord || (!w.quizDone && w.planDate === today));
+        // 전 단계 오답 단어(1순위) 분리 & 마킹
+        const priorWrongWords = [];
+        const otherWords = [];
+
+        for (const w of candidatePool) {
+            if (this.previousStageWrongWordIds.has(w.id)) {
+                w._isPreviousStageWrong = true;
+                priorWrongWords.push(w);
+            } else {
+                w._isPreviousStageWrong = false;
+                otherWords.push(w);
+            }
+        }
+
+        // 셔플
+        priorWrongWords.sort(() => Math.random() - 0.5);
+
+        // 요구사항: 신규 등록 단어 & 취약 단어 우선 출제 & 중복 단어 엄격 배제 (Set 기반)
+        const urgentNewWords = otherWords.filter(w => (w.tag && (w.tag.includes('예문') || w.tag.includes('추가'))) || w.isCustomWord || (!w.quizDone && w.planDate === today));
         const urgentIds = new Set(urgentNewWords.map(item => item.id));
 
-        const weakList = candidatePool.filter(w => !urgentIds.has(w.id) && ((w.failCount && w.failCount > 0) || w.stage === 1 || w.lastRating === 'hard'));
+        const weakList = otherWords.filter(w => !urgentIds.has(w.id) && ((w.failCount && w.failCount > 0) || w.stage === 1 || w.lastRating === 'hard'));
         const weakIds = new Set(weakList.map(item => item.id));
 
-        const normalList = candidatePool.filter(w => !urgentIds.has(w.id) && !weakIds.has(w.id));
+        const normalList = otherWords.filter(w => !urgentIds.has(w.id) && !weakIds.has(w.id));
 
         // 각 그룹 무작위 셔플
         urgentNewWords.sort(() => Math.random() - 0.5);
         weakList.sort(() => Math.random() - 0.5);
         normalList.sort(() => Math.random() - 0.5);
 
-        // 신규/예문 추가 단어 -> 취약 단어 -> 일반 단어 순으로 우선 배치
-        const prioritized = [...urgentNewWords, ...weakList, ...normalList];
+        // 우선순위: 전단계 오답 -> 신규/예문 추가 단어 -> 취약 단어 -> 일반 단어 순으로 우선 배치
+        const prioritized = [...priorWrongWords, ...urgentNewWords, ...weakList, ...normalList];
 
         // 중복 단어 배제
         const seenWords = new Set();
         const uniqueQuizWords = [];
+        const maxLimit = options.isRetryWrongOnly ? candidatePool.length : 10;
         for (const w of prioritized) {
             const cleanWord = (w.word || '').trim().toLowerCase();
             if (!seenWords.has(cleanWord)) {
                 seenWords.add(cleanWord);
                 uniqueQuizWords.push(w);
             }
-            if (uniqueQuizWords.length >= 10) break;
+            if (uniqueQuizWords.length >= maxLimit) break;
         }
 
         this.quizWords = uniqueQuizWords;
@@ -224,6 +252,19 @@ class QuizEngine {
             } else {
                 badgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200';
                 badgeEl.innerHTML = `<i data-lucide="sparkles" class="w-3 h-3 text-slate-600"></i><span>전체 종합 퀴즈</span>`;
+            }
+        }
+
+        // 전 단계 오답 집중 클리닉 배지 표시
+        const priorBadgeEl = document.getElementById('quiz-prior-wrong-badge');
+        if (priorBadgeEl) {
+            if (currentWord && currentWord._isPreviousStageWrong) {
+                priorBadgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200 shadow-2xs animate-pulse';
+                priorBadgeEl.innerHTML = `<i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i><span>이전 단계 오답 집중 클리닉</span>`;
+                priorBadgeEl.classList.remove('hidden');
+            } else {
+                priorBadgeEl.className = 'hidden';
+                priorBadgeEl.innerHTML = '';
             }
         }
 
@@ -296,7 +337,12 @@ class QuizEngine {
         this.isAnswered = true;
 
         const isCorrect = (selectedValue === correctValue);
-        this.processAnswerResult(isCorrect, currentWord);
+        this.processAnswerResult(isCorrect, currentWord, {
+            userSubmission: selectedValue,
+            correctAnswer: correctValue,
+            sentenceEn: currentWord.example || '',
+            sentenceKo: currentWord.exampleMeaning || ''
+        });
 
         document.querySelectorAll('.quiz-opt-btn').forEach(btn => {
             btn.disabled = true;
@@ -344,15 +390,20 @@ class QuizEngine {
         const feedbackEl = document.getElementById('quiz-spelling-feedback');
         if (!inputEl) return;
 
-        const userText = inputEl.value.trim().toLowerCase();
+        const userText = inputEl.value.trim();
         if (!userText) return;
 
         this.isAnswered = true;
         inputEl.disabled = true;
         const currentWord = this.quizWords[this.currentIndex];
-        const isCorrect = (userText === currentWord.word.toLowerCase());
+        const isCorrect = (userText.toLowerCase() === currentWord.word.toLowerCase());
 
-        this.processAnswerResult(isCorrect, currentWord);
+        this.processAnswerResult(isCorrect, currentWord, {
+            userSubmission: userText,
+            correctAnswer: currentWord.word,
+            sentenceEn: currentWord.example || '',
+            sentenceKo: currentWord.exampleMeaning || ''
+        });
 
         if (isCorrect) {
             inputEl.classList.add('border-emerald-500', 'bg-emerald-50');
@@ -396,15 +447,20 @@ class QuizEngine {
         const feedbackEl = document.getElementById('quiz-listening-feedback');
         if (!inputEl) return;
 
-        const userText = inputEl.value.trim().toLowerCase();
+        const userText = inputEl.value.trim();
         if (!userText) return;
 
         this.isAnswered = true;
         inputEl.disabled = true;
         const currentWord = this.quizWords[this.currentIndex];
-        const isCorrect = (userText === currentWord.word.toLowerCase());
+        const isCorrect = (userText.toLowerCase() === currentWord.word.toLowerCase());
 
-        this.processAnswerResult(isCorrect, currentWord);
+        this.processAnswerResult(isCorrect, currentWord, {
+            userSubmission: userText,
+            correctAnswer: currentWord.word,
+            sentenceEn: currentWord.example || '',
+            sentenceKo: currentWord.exampleMeaning || ''
+        });
 
         if (isCorrect) {
             if (feedbackEl) {
@@ -510,7 +566,12 @@ class QuizEngine {
                 if (this.isAnswered) return;
                 this.isAnswered = true;
                 const isCorrect = (opt.toLowerCase() === currentWord.word.toLowerCase());
-                this.processAnswerResult(isCorrect, currentWord);
+                this.processAnswerResult(isCorrect, currentWord, {
+                    userSubmission: opt,
+                    correctAnswer: currentWord.word,
+                    sentenceEn: sentence,
+                    sentenceKo: translation
+                });
 
                 // 모든 선지 버튼 상태 업데이트 (정답은 초록, 내가 고른 오답은 빨강)
                 optionsGrid.querySelectorAll('button').forEach(b => {
@@ -551,8 +612,23 @@ class QuizEngine {
         });
     }
 
-    processAnswerResult(isCorrect, currentWord) {
-        this.userAnswers.push({ word: currentWord, isCorrect });
+    processAnswerResult(isCorrect, currentWord, meta = {}) {
+        if (!isCorrect) {
+            this.currentStageWrongWordIds.add(currentWord.id);
+        }
+
+        const diagnosticReason = isCorrect ? '' : this.generateDiagnosticReason(isCorrect, currentWord, meta);
+
+        this.userAnswers.push({
+            word: currentWord,
+            isCorrect,
+            mode: this.currentMode,
+            userSubmission: meta.userSubmission || '',
+            correctAnswer: meta.correctAnswer || currentWord.word || currentWord.meaning || '',
+            sentenceEn: meta.sentenceEn || currentWord.example || '',
+            sentenceKo: meta.sentenceKo || currentWord.exampleMeaning || '',
+            diagnosticReason
+        });
 
         if (isCorrect) {
             this.score += 10;
@@ -568,6 +644,65 @@ class QuizEngine {
 
         const streakEl = document.getElementById('quiz-streak-count');
         if (streakEl) streakEl.textContent = this.streak;
+    }
+
+    generateDiagnosticReason(isCorrect, currentWord, meta) {
+        if (isCorrect) return '';
+        const mode = this.currentMode;
+        const userSub = (meta.userSubmission || '').trim();
+        const correctAns = meta.correctAnswer || currentWord.word;
+
+        if (mode === 'choice') {
+            const distractorWord = (window.storage?.words || []).find(w => w.meaning === userSub && w.id !== currentWord.id);
+            if (distractorWord) {
+                return `선택하신 '${userSub}'은(는) [${distractorWord.word}]의 의미입니다. '${currentWord.word}'의 올바른 뜻은 [${currentWord.meaning}]입니다. 두 단어의 의미적 혼동을 주의하세요.`;
+            } else {
+                return `선택하신 '${userSub}'은(는) 올바른 의미가 아닙니다. '${currentWord.word}'의 정확한 의미는 [${currentWord.meaning}]입니다.`;
+            }
+        } else if (mode === 'spelling') {
+            const spellingAnalysis = this.analyzeSpellingError(userSub, correctAns);
+            return `입력하신 철자 '${userSub}'은(는) 정답 [${correctAns}]와(과) 일치하지 않습니다. ${spellingAnalysis}`;
+        } else if (mode === 'listening') {
+            return `원어민 발음으로 들려드린 단어는 [${correctAns}] (${currentWord.meaning})입니다. 입력하신 '${userSub}'(으)로 청취 음소 혼동이 발생했습니다. 발음 악센트와 연음 청취에 유의하여 다시 들어보세요.`;
+        } else if (mode === 'cloze') {
+            return `문맥 흐름상 빈칸에 가장 알맞은 어휘는 [${correctAns}] (${currentWord.meaning})입니다. 선택하신 '${userSub}'은(는) 문맥상 자연스럽지 않습니다. 전체 문장의 구조와 전후 어휘 관계를 확인하세요.`;
+        }
+        return `'${userSub}'이(가) 아닌 [${correctAns}]이(가) 정답입니다.`;
+    }
+
+    analyzeSpellingError(userStr, targetStr) {
+        userStr = (userStr || '').toLowerCase().trim();
+        targetStr = (targetStr || '').toLowerCase().trim();
+        if (!userStr) return '답안이 입력되지 않았습니다.';
+        if (Math.abs(userStr.length - targetStr.length) >= 3) {
+            return `글자 수 차이가 큽니다 (입력: ${userStr.length}자, 정답: ${targetStr.length}자). 기본 어근 및 접사를 다시 점검하세요.`;
+        }
+        if (userStr.length === targetStr.length) {
+            let diffIndices = [];
+            for (let i = 0; i < userStr.length; i++) {
+                if (userStr[i] !== targetStr[i]) diffIndices.push(i);
+            }
+            if (diffIndices.length === 2 && Math.abs(diffIndices[0] - diffIndices[1]) === 1) {
+                const i1 = diffIndices[0], i2 = diffIndices[1];
+                if (userStr[i1] === targetStr[i2] && userStr[i2] === targetStr[i1]) {
+                    return `'${userStr[i1]}${userStr[i2]}'의 철자 순서가 바뀌었습니다 (정답은 '${targetStr[i1]}${targetStr[i2]}'). 철자 위치에 주의하세요!`;
+                }
+            }
+            if (diffIndices.length === 1) {
+                const idx = diffIndices[0];
+                return `${idx + 1}번째 글자 '${userStr[idx]}'이(가) 잘못되었습니다 (정답: '${targetStr[idx]}').`;
+            }
+            if (diffIndices.length > 0) {
+                return `${diffIndices.map(idx => `${idx + 1}번째('${userStr[idx]}'→'${targetStr[idx]}')`).join(', ')} 철자를 수정해야 합니다.`;
+            }
+        }
+        if (userStr.length === targetStr.length - 1) {
+            return `철자가 1글자 누락되었습니다 (${userStr.length}자 / 정답: ${targetStr.length}자). 모음이나 겹자음 누락을 확인하세요.`;
+        }
+        if (userStr.length === targetStr.length + 1) {
+            return `불필요한 철자가 1글자 더 들어갔습니다 (${userStr.length}자 / 정답: ${targetStr.length}자).`;
+        }
+        return `철자가 일치하지 않습니다 (입력: '${userStr}', 정답: '${targetStr}').`;
     }
 
     showNextButton() {
@@ -612,6 +747,9 @@ class QuizEngine {
                 titleEl.textContent = '📖 성실한 탐구자 (Scholar in Progress)';
             }
         }
+
+        // 오답 집중 정밀 진단 클리닉 렌더링
+        this.renderWrongClinicReport();
 
         // 학습 이력 로깅
         const today = window.storage.getTodayDateString();
@@ -668,10 +806,166 @@ class QuizEngine {
         if (accuracy >= 70 && typeof confetti === 'function') {
             confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
         }
-            // 온보딩 스타터 퀘스트 연동 (플래시카드 & 스마트퀴즈, 독해/복습 퀘스트 클리어)
+        // 온보딩 스타터 퀘스트 연동 (플래시카드 & 스마트퀴즈, 독해/복습 퀘스트 클리어)
         if (window.onboardingEngine) {
             window.onboardingEngine.completeQuestStep('flashcardFlipped', 5);
             window.onboardingEngine.completeQuestStep('readingSolved');
+        }
+    }
+
+    renderWrongClinicReport() {
+        const container = document.getElementById('quiz-wrong-clinic-container');
+        const retryWrongBtn = document.getElementById('quiz-retry-wrong-btn');
+        const retryWrongLabel = document.getElementById('quiz-retry-wrong-label');
+        if (!container) return;
+
+        const wrongAnswers = this.userAnswers.filter(a => !a.isCorrect);
+
+        if (wrongAnswers.length === 0) {
+            if (retryWrongBtn) retryWrongBtn.classList.add('hidden');
+            container.innerHTML = `
+                <div class="p-6 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-200 text-center space-y-2 shadow-xs">
+                    <div class="inline-flex p-3 rounded-full bg-emerald-100 text-emerald-700 shadow-2xs">
+                        <i data-lucide="check-check" class="w-8 h-8"></i>
+                    </div>
+                    <h4 class="font-serif font-black text-lg text-emerald-950">축하합니다! 이번 단계 전 문항 100% 정답!</h4>
+                    <p class="text-xs text-emerald-700">오답이 전혀 발생하지 않았습니다. 완벽하게 숙달하셨으니 자신감을 갖고 다음 단계로 나아가세요!</p>
+                </div>
+            `;
+            if (window.lucide) window.lucide.createIcons();
+            return;
+        }
+
+        if (retryWrongBtn) {
+            retryWrongBtn.classList.remove('hidden');
+            if (retryWrongLabel) retryWrongLabel.textContent = `오답 단어만 바로 재도전 (${wrongAnswers.length}문항)`;
+        }
+
+        let cardsHtml = wrongAnswers.map((item, idx) => {
+            const word = item.word;
+            const userSubEsc = (item.userSubmission || '(답안 미입력)').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const correctAnsEsc = (item.correctAnswer || word.word || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const reasonEsc = (item.diagnosticReason || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const safeWord = (word.word || '').replace(/'/g, "\\'");
+            const meaningSuffix = (correctAnsEsc === word.meaning) ? '' : ` <span class="text-xs font-normal text-emerald-700">(${word.meaning})</span>`;
+
+            return `
+                <div class="p-5 rounded-2xl bg-white border border-rose-200 shadow-xs space-y-3.5 transition-all hover:border-rose-300">
+                    <div class="flex items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center font-mono">
+                                ${idx + 1}
+                            </span>
+                            <span class="font-serif font-bold text-lg text-slate-900">${word.word}</span>
+                            <span class="text-xs text-slate-400 font-mono italic">${word.partOfSpeech || 'n.'}</span>
+                            <button type="button" onclick="if(window.tts) window.tts.speak('${safeWord}')" class="p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-slate-100 transition-colors cursor-pointer" title="발음 듣기">
+                                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
+                            ${this.getModeName(item.mode)}
+                        </span>
+                    </div>
+
+                    <!-- 1:1 대비: 내가 제출한 답 vs 올바른 정답 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1">
+                            <span class="text-[11px] font-bold text-rose-800 flex items-center gap-1">
+                                <i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-600"></i> 내가 제출한 오답
+                            </span>
+                            <div class="font-semibold text-rose-950 font-mono pl-4 break-words">
+                                ${userSubEsc}
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1">
+                            <span class="text-[11px] font-bold text-emerald-800 flex items-center gap-1">
+                                <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i> 올바른 정답
+                            </span>
+                            <div class="font-bold text-emerald-950 font-mono pl-4 break-words">
+                                ${correctAnsEsc}${meaningSuffix}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 오답 원인 분석 클리닉 박스 -->
+                    <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950 leading-relaxed flex items-start gap-2.5 shadow-2xs">
+                        <i data-lucide="help-circle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div class="space-y-1">
+                            <span class="font-bold text-amber-900 block">💡 오답 원인 정밀 진단</span>
+                            <p class="text-slate-800">${reasonEsc}</p>
+                        </div>
+                    </div>
+
+                    <!-- 예문 및 번역 -->
+                    ${item.sentenceEn ? `
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
+                            <p class="font-serif text-slate-800 leading-snug">${item.sentenceEn}</p>
+                            ${item.sentenceKo ? `<p class="text-[11px] text-slate-500 font-sans">${item.sentenceKo}</p>` : ''}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }).join('');
+
+        container.innerHTML = `
+            <div class="flex items-center justify-between pb-3 border-b border-rose-200 flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="p-2 rounded-xl bg-rose-100 text-rose-700 shadow-2xs">
+                        <i data-lucide="stethoscope" class="w-5 h-5"></i>
+                    </span>
+                    <div>
+                        <h4 class="font-serif font-bold text-base text-rose-950">오답 집중 정밀 진단 클리닉 (${wrongAnswers.length}문항)</h4>
+                        <p class="text-xs text-slate-500">틀린 문제와 원인을 분석하고 바른 답을 학습합니다.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.quizEngine.saveAllWrongToWrongNote()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                    <i data-lucide="bookmark-plus" class="w-4 h-4 text-rose-600"></i>
+                    <span>오답노트에 일괄 등록</span>
+                </button>
+            </div>
+            <div class="space-y-3 pt-1">
+                ${cardsHtml}
+            </div>
+        `;
+
+        if (window.lucide) window.lucide.createIcons();
+    }
+
+    retryWrongOnlyQuiz() {
+        const wrongWords = this.userAnswers.filter(a => !a.isCorrect).map(a => a.word);
+        if (wrongWords.length === 0) {
+            alert('오답 단어가 없습니다.');
+            return;
+        }
+        this.startQuiz(this.currentMode, { scope: this.currentScope, wordPool: wrongWords, isRetryWrongOnly: true });
+    }
+
+    saveAllWrongToWrongNote() {
+        const wrongAnswers = this.userAnswers.filter(a => !a.isCorrect);
+        if (wrongAnswers.length === 0) {
+            alert('오답 단어가 없습니다.');
+            return;
+        }
+
+        let savedCount = 0;
+        wrongAnswers.forEach(item => {
+            window.storage.recordWrongAnswer({
+                sourceType: 'quiz',
+                passageTitle: `스마트 퀴즈 [${this.getModeName(item.mode)}]`,
+                questionText: `[${item.word.word}]의 올바른 의미/철자 (${item.word.partOfSpeech || 'n.'})`,
+                userChoice: item.userSubmission || '(답안 미입력)',
+                correctChoice: item.correctAnswer,
+                explanation: item.diagnosticReason || `정답: ${item.correctAnswer} (${item.word.meaning})`,
+                options: [item.correctAnswer, item.userSubmission].filter(Boolean),
+                date: window.storage.getTodayDateString()
+            });
+            savedCount++;
+        });
+
+        if (window.app && typeof window.app.showNotification === 'function') {
+            window.app.showNotification(`오답 단어 ${savedCount}문항이 스마트 오답노트에 성공적으로 등록되었습니다.`, 'success');
+        } else {
+            alert(`오답 단어 ${savedCount}문항이 스마트 오답노트에 성공적으로 등록되었습니다.`);
         }
     }
 
@@ -685,8 +979,11 @@ class QuizEngine {
 
         if (currIdx !== -1 && currIdx < stages.length - 1) {
             const nextMode = stages[currIdx + 1];
+            // 이전 단계 오답 단어 목록을 Set으로 보관하여 다음 단계 1순위 최우선 출제
+            this.previousStageWrongWordIds = new Set(this.currentStageWrongWordIds);
+            this.currentStageWrongWordIds = new Set();
             // 동일 단어 풀을 유지하여 동일 단어들에 대한 단계별 심화 학습 진행
-            this.startQuiz(nextMode, { scope: this.currentScope, wordPool: this.quizWords });
+            this.startQuiz(nextMode, { scope: this.currentScope, wordPool: this.quizWords, keepPriorWrong: true });
         } else {
             // 마지막 단계(문맥 완성 퀴즈) 완수 후에는 다음 학습 탭인 에빙하우스 복습으로 이동
             if (window.app && window.app.switchTab) {
