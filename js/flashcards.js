@@ -31,6 +31,7 @@ class FlashcardEngine {
         this.flipMode = 'eng-to-kor'; // 'eng-to-kor' | 'kor-to-eng'
         this.sessionHardWords = [];
         this.sessionInitialDeck = [];
+        this.actionHistory = [];
         this.reviewedSession = {
             total: 0,
             easy: 0,
@@ -51,6 +52,9 @@ class FlashcardEngine {
             if (e.code === 'Space') {
                 e.preventDefault();
                 this.flipCard();
+            } else if (e.code === 'Backspace' || e.code === 'KeyB') {
+                e.preventDefault();
+                this.prevCard();
             } else if (e.code === 'ArrowLeft' || e.key === '1') {
                 e.preventDefault();
                 this.rateCard('hard');
@@ -159,6 +163,7 @@ class FlashcardEngine {
         this.currentIndex = 0;
         this.isFlipped = false;
         this.sessionHardWords = [];
+        this.actionHistory = [];
         this.sessionInitialDeck = [...this.deck];
         this.reviewedSession = { total: 0, easy: 0, good: 0, hard: 0 };
 
@@ -174,6 +179,7 @@ class FlashcardEngine {
             this.hideResumeBanner();
         }
 
+        this.saveSessionCheckpoint();
         this.renderCard();
     }
 
@@ -191,7 +197,7 @@ class FlashcardEngine {
             if (!raw) return null;
             const session = JSON.parse(raw);
             const today = window.storage ? window.storage.getTodayDateString() : new Date().toISOString().slice(0, 10);
-            if (session && session.date === today && Array.isArray(session.deckWordIds) && session.deckWordIds.length > 0 && typeof session.currentIndex === 'number' && session.currentIndex > 0 && session.currentIndex < session.deckWordIds.length) {
+            if (session && session.date === today && Array.isArray(session.deckWordIds) && session.deckWordIds.length > 0 && typeof session.currentIndex === 'number' && session.currentIndex >= 0 && session.currentIndex < session.deckWordIds.length) {
                 return session;
             }
             return null;
@@ -203,7 +209,8 @@ class FlashcardEngine {
 
     saveSessionCheckpoint() {
         try {
-            if (!Array.isArray(this.deck) || this.deck.length === 0 || this.currentIndex <= 0) return;
+            if (!Array.isArray(this.deck) || this.deck.length === 0) return;
+            if (this.currentIndex >= this.deck.length) return;
             const session = {
                 date: window.storage ? window.storage.getTodayDateString() : new Date().toISOString().slice(0, 10),
                 filter: this.currentFilter || 'today',
@@ -213,6 +220,7 @@ class FlashcardEngine {
                 sessionHardWordIds: (this.sessionHardWords || []).map(w => w.id),
                 sessionInitialDeckIds: (this.sessionInitialDeck || []).map(w => w.id),
                 reviewedSession: { ...this.reviewedSession },
+                actionHistory: [...(this.actionHistory || [])],
                 timestamp: Date.now()
             };
             localStorage.setItem(this.getSessionStorageKey(), JSON.stringify(session));
@@ -259,14 +267,13 @@ class FlashcardEngine {
     }
 
     hasActiveMemorySession() {
-        return Array.isArray(this.deck) && this.deck.length > 0 && typeof this.currentIndex === 'number' && this.currentIndex > 0 && this.currentIndex < this.deck.length;
+        return Array.isArray(this.deck) && this.deck.length > 0 && typeof this.currentIndex === 'number' && this.currentIndex >= 0 && this.currentIndex < this.deck.length;
     }
 
     resumeSavedSession() {
         const session = this.getSavedCheckpoint();
         if (!session) {
-            alert('이어서 학습할 세션 데이터가 없습니다.');
-            return;
+            return false;
         }
 
         const allWords = window.storage ? (window.storage.words || []) : [];
@@ -276,7 +283,7 @@ class FlashcardEngine {
         if (restoredDeck.length === 0) {
             this.clearSessionCheckpoint();
             this.loadDeck('today', null, true);
-            return;
+            return false;
         }
 
         this.deck = restoredDeck;
@@ -289,6 +296,7 @@ class FlashcardEngine {
         this.sessionInitialDeck = initialDeck.length > 0 ? initialDeck : [...this.deck];
         this.sessionHardWords = (session.sessionHardWordIds || []).map(id => wordsMap.get(String(id))).filter(Boolean);
         this.reviewedSession = session.reviewedSession || { total: this.currentIndex, easy: 0, good: 0, hard: 0 };
+        this.actionHistory = Array.isArray(session.actionHistory) ? session.actionHistory : [];
 
         document.querySelectorAll('.fc-filter-btn').forEach(btn => {
             btn.classList.toggle('active-subtab', btn.dataset.filter === this.currentFilter);
@@ -298,6 +306,7 @@ class FlashcardEngine {
         this.renderCard();
 
         if (window.lucide) window.lucide.createIcons();
+        return true;
     }
 
     discardSavedSession() {
@@ -366,6 +375,13 @@ class FlashcardEngine {
 
         const currentWord = this.deck[this.currentIndex];
         if (currentWord) {
+            if (!this.actionHistory) this.actionHistory = [];
+            this.actionHistory.push({
+                index: this.currentIndex,
+                wordId: currentWord.id,
+                rating: rating
+            });
+
             window.storage.recordReviewResult(currentWord.id, rating);
             window.storage.markWordFlashcardDone(currentWord.id, rating);
             this.reviewedSession.total++;
@@ -374,6 +390,18 @@ class FlashcardEngine {
                 if (!this.sessionHardWords.some(w => w.id === currentWord.id)) {
                     this.sessionHardWords.push(currentWord);
                 }
+            }
+
+            // 실시간 학습 현황 및 플래너 동기화
+            window.storage.checkAndMarkDayCompletion(window.storage.getTodayDateString());
+            if (window.plannerEngine && typeof window.plannerEngine.render === 'function') {
+                window.plannerEngine.render();
+            }
+            if (window.heatmapEngine && typeof window.heatmapEngine.render === 'function') {
+                window.heatmapEngine.render();
+            }
+            if (window.app && typeof window.app.renderDashboard === 'function') {
+                window.app.renderDashboard();
             }
         }
 
@@ -393,6 +421,57 @@ class FlashcardEngine {
                 this.renderCard();
             }, 150);
         }
+    }
+
+    /**
+     * 이전 학습 단어로 뒤로가기
+     */
+    prevCard() {
+        if (!Array.isArray(this.deck) || this.deck.length === 0) return;
+
+        // 완료 화면에서 뒤로가기 누른 경우 마지막 카드로 복귀
+        const compView = document.getElementById('flashcard-completion-view');
+        if (compView && !compView.classList.contains('hidden')) {
+            compView.classList.add('hidden');
+            const activeView = document.getElementById('flashcard-active-view');
+            if (activeView) activeView.classList.remove('hidden');
+            this.currentIndex = Math.max(0, this.deck.length - 1);
+            this.isFlipped = false;
+            const cardElement = document.getElementById('flashcard-flipper');
+            if (cardElement) cardElement.classList.remove('is-flipped');
+            this.saveSessionCheckpoint();
+            this.renderCard();
+            return;
+        }
+
+        if (this.currentIndex <= 0) return;
+
+        // 최근 평가 이력 롤백
+        if (this.actionHistory && this.actionHistory.length > 0) {
+            const lastAction = this.actionHistory.pop();
+            if (lastAction) {
+                if (this.reviewedSession) {
+                    this.reviewedSession.total = Math.max(0, this.reviewedSession.total - 1);
+                    if (lastAction.rating && this.reviewedSession[lastAction.rating] > 0) {
+                        this.reviewedSession[lastAction.rating]--;
+                    }
+                }
+                if (lastAction.rating === 'hard') {
+                    this.sessionHardWords = (this.sessionHardWords || []).filter(w => w.id !== lastAction.wordId);
+                }
+            }
+        }
+
+        this.currentIndex--;
+        this.isFlipped = false;
+
+        const cardElement = document.getElementById('flashcard-flipper');
+        if (cardElement) cardElement.classList.remove('is-flipped');
+
+        this.saveSessionCheckpoint();
+        this.renderCard();
+
+        if (window.lucide) window.lucide.createIcons();
     }
 
     renderCard() {
@@ -427,8 +506,14 @@ class FlashcardEngine {
         const progressPct = Math.round((current / total) * 100);
         const progressBar = document.getElementById('fc-progress-bar');
         const countText = document.getElementById('fc-counter-text');
+        const btnPrev = document.getElementById('btn-fc-prev-card');
         if (progressBar) progressBar.style.width = `${progressPct}%`;
         if (countText) countText.textContent = `${current} / ${total}`;
+        if (btnPrev) {
+            btnPrev.disabled = (this.currentIndex <= 0);
+            btnPrev.classList.toggle('opacity-40', this.currentIndex <= 0);
+            btnPrev.classList.toggle('cursor-not-allowed', this.currentIndex <= 0);
+        }
 
         // 요구사항 5: 학습 성격 배지 업데이트 (오늘의 학습 vs 복습 몇단계)
         const sessionBadgeEl = document.getElementById('fc-session-badge');

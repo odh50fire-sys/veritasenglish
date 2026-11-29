@@ -941,7 +941,11 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 self-end sm:self-auto">
+                    <div class="flex items-center gap-2 self-end sm:self-auto flex-wrap">
+                        <button id="btn-fc-prev-card" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed" onclick="window.flashcardEngine.prevCard()" title="이전 학습 단어로 뒤로가기 (단축키: Backspace 또는 B)">
+                            <i data-lucide="chevron-left" class="w-4 h-4 text-slate-500"></i>
+                            <span>이전 단어</span>
+                        </button>
                         <a href="guides/quiz.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-xs font-serif font-bold transition-all shadow-2xs cursor-pointer" title="플래시카드 & 4대 스마트 퀴즈 심층 가이드 보기">
                             <span>ℹ️ 퀴즈 가이드</span>
                         </a>
@@ -1092,6 +1096,10 @@
 
                     <!-- 요구사항 6: 취약 단어 모아보기 & 반대 모드로 복습하기 -->
                     <div class="flex flex-wrap justify-center gap-2.5">
+                        <button type="button" onclick="window.flashcardEngine.prevCard()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            <span>이전 단어로 돌아가기</span>
+                        </button>
                         <button id="btn-fc-review-weak" class="px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-800 text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer">
                             <i data-lucide="alert-triangle" class="w-4 h-4 text-red-600"></i>
                             <span>취약 단어 모아보기</span>
@@ -1169,8 +1177,14 @@
                             </span>
                             <div id="quiz-prior-wrong-badge" class="hidden"></div>
                         </div>
-                        <div class="w-32 bg-slate-100 rounded-full h-2 overflow-hidden">
-                            <div id="quiz-progress-bar" class="bg-blue-900 h-full rounded-full transition-all" style="width: 10%"></div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="if(confirm('진행 중인 퀴즈를 처음부터 다시 시작하시겠습니까?')) window.quizEngine.startQuiz(window.quizEngine.currentMode, { forceNew: true })" class="text-[11px] text-slate-400 hover:text-slate-700 px-2 py-1 rounded-md hover:bg-slate-100 transition-colors cursor-pointer flex items-center gap-1" title="처음부터 다시 풀기">
+                                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                <span class="hidden sm:inline">재시작</span>
+                            </button>
+                            <div class="w-24 sm:w-32 bg-slate-100 rounded-full h-2 overflow-hidden">
+                                <div id="quiz-progress-bar" class="bg-blue-900 h-full rounded-full transition-all" style="width: 10%"></div>
+                            </div>
                         </div>
                     </div>
 

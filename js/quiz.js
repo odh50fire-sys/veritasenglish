@@ -62,12 +62,13 @@ class QuizEngine {
      */
     setQuizScope(scope) {
         this.currentScope = scope;
+        this.clearSessionCheckpoint();
         this.previousStageWrongWordIds.clear();
         this.currentStageWrongWordIds.clear();
         document.querySelectorAll('.quiz-scope-btn').forEach(btn => {
             btn.classList.toggle('active-subtab', btn.dataset.scope === scope);
         });
-        this.startQuiz(this.currentMode, { scope: scope });
+        this.startQuiz(this.currentMode, { scope: scope, forceNew: true });
     }
 
     /**
@@ -77,6 +78,16 @@ class QuizEngine {
         this.currentMode = mode;
         const scope = options.scope || this.currentScope || 'today';
         this.currentScope = scope;
+
+        // 저장된 미완료 세션이 있는 경우 이어하기
+        if (!options.forceNew && !options.wordPool && !options.isRetryWrongOnly) {
+            const savedSession = this.getSavedCheckpoint();
+            if (savedSession && savedSession.mode === mode && savedSession.scope === scope) {
+                if (this.resumeSavedSession()) {
+                    return;
+                }
+            }
+        }
 
         if (!options.keepPriorWrong && !options.isRetryWrongOnly && !options.wordPool) {
             this.previousStageWrongWordIds.clear();
@@ -211,6 +222,7 @@ class QuizEngine {
         if (activeView) activeView.classList.remove('hidden');
         if (compView) compView.classList.add('hidden');
 
+        this.saveSessionCheckpoint();
         this.renderQuestion();
     }
 
@@ -642,6 +654,20 @@ class QuizEngine {
             window.storage.markWordQuizDone(currentWord.id, false);
         }
 
+        // 실시간 학습 상태 및 플래너 즉시 동기화
+        window.storage.checkAndMarkDayCompletion(window.storage.getTodayDateString());
+        if (window.plannerEngine && typeof window.plannerEngine.render === 'function') {
+            window.plannerEngine.render();
+        }
+        if (window.heatmapEngine && typeof window.heatmapEngine.render === 'function') {
+            window.heatmapEngine.render();
+        }
+        if (window.app && typeof window.app.renderDashboard === 'function') {
+            window.app.renderDashboard();
+        }
+
+        this.saveSessionCheckpoint();
+
         const streakEl = document.getElementById('quiz-streak-count');
         if (streakEl) streakEl.textContent = this.streak;
     }
@@ -715,10 +741,13 @@ class QuizEngine {
 
     nextQuestion() {
         this.currentIndex++;
+        this.saveSessionCheckpoint();
         this.renderQuestion();
     }
 
     finishQuiz() {
+        this.clearSessionCheckpoint();
+
         const activeView = document.getElementById('quiz-active-view');
         const compView = document.getElementById('quiz-completion-view');
 
@@ -937,7 +966,8 @@ class QuizEngine {
             alert('오답 단어가 없습니다.');
             return;
         }
-        this.startQuiz(this.currentMode, { scope: this.currentScope, wordPool: wrongWords, isRetryWrongOnly: true });
+        this.clearSessionCheckpoint();
+        this.startQuiz(this.currentMode, { scope: this.currentScope, wordPool: wrongWords, isRetryWrongOnly: true, forceNew: true });
     }
 
     saveAllWrongToWrongNote() {
@@ -970,6 +1000,114 @@ class QuizEngine {
     }
 
     /**
+     * 스마트 퀴즈 세션 체크포인트 관리 (중도 이탈 방지) - 학습자 아이디별 키 격리
+     */
+    getSessionStorageKey() {
+        const userId = (window.storage && window.storage.userRegistry && window.storage.userRegistry.activeUserId) || 'user_default';
+        return `veritas_${userId}_quiz_session`;
+    }
+
+    saveSessionCheckpoint() {
+        try {
+            if (!Array.isArray(this.quizWords) || this.quizWords.length === 0) return;
+            if (this.currentIndex >= this.quizWords.length) return;
+
+            const session = {
+                date: window.storage ? window.storage.getTodayDateString() : new Date().toISOString().slice(0, 10),
+                mode: this.currentMode || 'choice',
+                scope: this.currentScope || 'today',
+                quizWordIds: this.quizWords.map(w => w.id),
+                currentIndex: this.currentIndex,
+                score: this.score,
+                streak: this.streak,
+                maxStreak: this.maxStreak,
+                userAnswers: this.userAnswers || [],
+                previousStageWrongWordIds: Array.from(this.previousStageWrongWordIds || []),
+                currentStageWrongWordIds: Array.from(this.currentStageWrongWordIds || []),
+                timestamp: Date.now()
+            };
+            localStorage.setItem(this.getSessionStorageKey(), JSON.stringify(session));
+        } catch (e) {
+            console.error('Failed to save quiz checkpoint:', e);
+        }
+    }
+
+    getSavedCheckpoint() {
+        try {
+            const raw = localStorage.getItem(this.getSessionStorageKey());
+            if (!raw) return null;
+            const session = JSON.parse(raw);
+            const today = window.storage ? window.storage.getTodayDateString() : new Date().toISOString().slice(0, 10);
+            if (session && session.date === today && Array.isArray(session.quizWordIds) && session.quizWordIds.length > 0 && typeof session.currentIndex === 'number' && session.currentIndex >= 0 && session.currentIndex < session.quizWordIds.length) {
+                return session;
+            }
+            return null;
+        } catch (e) {
+            console.error('Failed to parse quiz checkpoint:', e);
+            return null;
+        }
+    }
+
+    hasActiveMemorySession() {
+        return Array.isArray(this.quizWords) && this.quizWords.length > 0 && typeof this.currentIndex === 'number' && this.currentIndex >= 0 && this.currentIndex < this.quizWords.length;
+    }
+
+    clearSessionCheckpoint() {
+        try {
+            localStorage.removeItem(this.getSessionStorageKey());
+        } catch (e) {
+            console.error('Failed to clear quiz checkpoint:', e);
+        }
+    }
+
+    resumeSavedSession() {
+        const session = this.getSavedCheckpoint();
+        if (!session) return false;
+
+        const allWords = window.storage ? (window.storage.words || []) : [];
+        const wordsMap = new Map(allWords.map(w => [String(w.id), w]));
+        const restoredWords = session.quizWordIds.map(id => wordsMap.get(String(id))).filter(Boolean);
+
+        if (restoredWords.length === 0) {
+            this.clearSessionCheckpoint();
+            return false;
+        }
+
+        this.currentMode = session.mode || 'choice';
+        this.currentScope = session.scope || 'today';
+        this.quizWords = restoredWords;
+        this.currentIndex = Math.min(session.currentIndex || 0, this.quizWords.length - 1);
+        this.score = session.score || 0;
+        this.streak = session.streak || 0;
+        this.maxStreak = session.maxStreak || 0;
+        this.userAnswers = Array.isArray(session.userAnswers) ? session.userAnswers : [];
+        this.previousStageWrongWordIds = new Set(session.previousStageWrongWordIds || []);
+        this.currentStageWrongWordIds = new Set(session.currentStageWrongWordIds || []);
+
+        for (const w of this.quizWords) {
+            w._isPreviousStageWrong = this.previousStageWrongWordIds.has(w.id);
+        }
+
+        // UI 모드 탭 활성화 상태 동기화
+        document.querySelectorAll('.quiz-mode-btn').forEach(btn => {
+            btn.classList.toggle('active-mode', btn.dataset.mode === this.currentMode);
+        });
+
+        // 퀴즈 출제 범위 서브탭 활성화 동기화
+        document.querySelectorAll('.quiz-scope-btn').forEach(btn => {
+            btn.classList.toggle('active-subtab', btn.dataset.scope === this.currentScope);
+        });
+
+        const activeView = document.getElementById('quiz-active-view');
+        const compView = document.getElementById('quiz-completion-view');
+        if (activeView) activeView.classList.remove('hidden');
+        if (compView) compView.classList.add('hidden');
+
+        this.renderQuestion();
+        return true;
+    }
+
+    /**
      * 스마트 퀴즈 다음 학습 단계로 즉시 전환 및 시작
      * (객관식 4지선다 -> 스펠링 타이핑 -> 리스닝 딕테이션 -> 문맥 완성 퀴즈 -> 에빙하우스 복습)
      */
@@ -982,8 +1120,9 @@ class QuizEngine {
             // 이전 단계 오답 단어 목록을 Set으로 보관하여 다음 단계 1순위 최우선 출제
             this.previousStageWrongWordIds = new Set(this.currentStageWrongWordIds);
             this.currentStageWrongWordIds = new Set();
+            this.clearSessionCheckpoint();
             // 동일 단어 풀을 유지하여 동일 단어들에 대한 단계별 심화 학습 진행
-            this.startQuiz(nextMode, { scope: this.currentScope, wordPool: this.quizWords, keepPriorWrong: true });
+            this.startQuiz(nextMode, { scope: this.currentScope, wordPool: this.quizWords, keepPriorWrong: true, forceNew: true });
         } else {
             // 마지막 단계(문맥 완성 퀴즈) 완수 후에는 다음 학습 탭인 에빙하우스 복습으로 이동
             if (window.app && window.app.switchTab) {

@@ -177,7 +177,15 @@ class AppController {
         try { this.initNavigation(); } catch (e) { console.error('Error in initNavigation:', e); }
         try { this.initDashboardWidgets(); } catch (e) { console.error('Error in initDashboardWidgets:', e); }
         try { this.initModals(); } catch (e) { console.error('Error in initModals:', e); }
-        try { this.switchTab('dashboard'); } catch (e) { console.error('Error in switchTab:', e); }
+
+        let initialTab = 'dashboard';
+        try {
+            const savedTab = localStorage.getItem('veritas_last_active_tab');
+            if (savedTab && ['dashboard', 'flashcards', 'quiz', 'review', 'expressions', 'dictionary', 'reading', 'grammar', 'ebook', 'planner'].includes(savedTab)) {
+                initialTab = savedTab;
+            }
+        } catch (e) {}
+        try { this.switchTab(initialTab); } catch (e) { console.error('Error in switchTab:', e); }
 
         // 첫 진입 시 Lucide 아이콘 활성화
                 if (window.achievements) {
@@ -661,6 +669,9 @@ class AppController {
         if (tabName === 'wordbook') tabName = 'flashcards';
 
         this.currentTab = tabName;
+        try {
+            localStorage.setItem('veritas_last_active_tab', tabName);
+        } catch (e) {}
 
         // 탭 버튼 active 클래스 토글
         document.querySelectorAll('.nav-tab-btn').forEach(btn => {
@@ -684,10 +695,7 @@ class AppController {
                 if (window.flashcardEngine.hasActiveMemorySession()) {
                     window.flashcardEngine.renderCard();
                 } else if (window.flashcardEngine.getSavedCheckpoint()) {
-                    window.flashcardEngine.showResumeBannerIfAvailable();
-                    if (!window.flashcardEngine.deck || window.flashcardEngine.deck.length === 0 || window.flashcardEngine.currentIndex >= window.flashcardEngine.deck.length) {
-                        window.flashcardEngine.loadDeck(window.flashcardEngine.currentFilter || 'today', null, true);
-                    }
+                    window.flashcardEngine.resumeSavedSession();
                 } else {
                     if (!window.flashcardEngine.deck || window.flashcardEngine.deck.length === 0 || window.flashcardEngine.currentIndex >= window.flashcardEngine.deck.length) {
                         window.flashcardEngine.loadDeck(window.flashcardEngine.currentFilter || 'today', null, true);
@@ -697,7 +705,15 @@ class AppController {
                 }
             }
         } else if (tabName === 'quiz') {
-            window.quizEngine.startQuiz(window.quizEngine.currentMode || 'choice', { scope: window.quizEngine.currentScope || 'today' });
+            if (window.quizEngine) {
+                if (window.quizEngine.hasActiveMemorySession()) {
+                    window.quizEngine.renderQuestion();
+                } else if (window.quizEngine.getSavedCheckpoint()) {
+                    window.quizEngine.resumeSavedSession();
+                } else {
+                    window.quizEngine.startQuiz(window.quizEngine.currentMode || 'choice', { scope: window.quizEngine.currentScope || 'today' });
+                }
+            }
         } else if (tabName === 'review') {
             this.switchReviewSubTab(this.currentReviewSubTab || 'srs');
             if (window.heatmapEngine) {
@@ -2661,3 +2677,28 @@ window.switchTab = function(tabName) {
         window.app.switchTab(tabName);
     }
 };
+
+// 중도 이탈 및 브라우저 창 닫기/새로고침 시 실시간 세션 자동 체크포인트 저장
+window.addEventListener('beforeunload', () => {
+    try {
+        if (window.flashcardEngine && typeof window.flashcardEngine.saveSessionCheckpoint === 'function') {
+            window.flashcardEngine.saveSessionCheckpoint();
+        }
+        if (window.quizEngine && typeof window.quizEngine.saveSessionCheckpoint === 'function') {
+            window.quizEngine.saveSessionCheckpoint();
+        }
+    } catch (e) {}
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+        try {
+            if (window.flashcardEngine && typeof window.flashcardEngine.saveSessionCheckpoint === 'function') {
+                window.flashcardEngine.saveSessionCheckpoint();
+            }
+            if (window.quizEngine && typeof window.quizEngine.saveSessionCheckpoint === 'function') {
+                window.quizEngine.saveSessionCheckpoint();
+            }
+        } catch (e) {}
+    }
+});
