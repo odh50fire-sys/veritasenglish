@@ -2542,6 +2542,12 @@ class StorageManager {
         if (window.VERITAS_JUNIOR_WORDS_DATA && window.VERITAS_JUNIOR_WORDS_DATA.length > 0) {
             pool = pool.concat(window.VERITAS_JUNIOR_WORDS_DATA);
         }
+        if (window.VERITAS_SEASONS_WORDS_DATA && window.VERITAS_SEASONS_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.VERITAS_SEASONS_WORDS_DATA);
+        }
+        if (window.THEMED_VOCABULARY_WORDS_DATA && window.THEMED_VOCABULARY_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.THEMED_VOCABULARY_WORDS_DATA);
+        }
         const dayRows = pool.filter(r => r.collectionId === collectionId && r.DAY === dayStr);
         if (dayRows.length === 0) {
             return { addedCount: 0, day: dayStr, planDate: '' };
@@ -2630,6 +2636,12 @@ class StorageManager {
         }
         if (window.VERITAS_JUNIOR_WORDS_DATA && window.VERITAS_JUNIOR_WORDS_DATA.length > 0) {
             pool = pool.concat(window.VERITAS_JUNIOR_WORDS_DATA);
+        }
+        if (window.VERITAS_SEASONS_WORDS_DATA && window.VERITAS_SEASONS_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.VERITAS_SEASONS_WORDS_DATA);
+        }
+        if (window.THEMED_VOCABULARY_WORDS_DATA && window.THEMED_VOCABULARY_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.THEMED_VOCABULARY_WORDS_DATA);
         }
         let colRows = pool.filter(r => r.collectionId === collectionId);
         if (includePlus === false) {

@@ -194,6 +194,46 @@ class AudiobookPlayer {
       const col = (window.VERITAS_JUNIOR_COLLECTIONS || []).find(c => c.id === bookId);
       title = col ? col.title : '리딩튜터 주니어';
     }
+    // 3-3. 테마 특강 5종 확인
+    else if (bookId && bookId.startsWith('theme-')) {
+      const themedWords = window.THEMED_VOCABULARY_WORDS_DATA || [];
+      pool = themedWords.filter(w => w.collectionId === bookId);
+      const col = (window.THEMED_VOCABULARY_COLLECTIONS || []).find(c => c.id === bookId);
+      title = col ? col.title : '실전 테마 특강';
+    }
+    // 3-4. 프리미엄 시즌 보카 확인
+    else if (bookId && bookId.startsWith('season-')) {
+      const seasonWords = window.VERITAS_SEASONS_WORDS_DATA || [];
+      pool = seasonWords.filter(w => w.collectionId === bookId);
+      const col = (window.VERITAS_SEASONS_COLLECTIONS || []).find(c => c.id === bookId);
+      title = col ? col.title : '프리미엄 시즌 보카';
+    }
+    // 3-5. 내신 & 큐레이티드 보카 확인
+    else if (bookId && bookId.startsWith('curated-')) {
+      const curatedWords = window.CURATED_WORDS_DATA || [];
+      pool = curatedWords.filter(w => w.collectionId === bookId);
+      const col = (window.CURATED_COLLECTIONS || []).find(c => c.id === bookId);
+      title = col ? col.title : '내신 & 큐레이티드 보카';
+    }
+    // 3-6. 베리타스 오리지널 보카 10종 확인
+    else if (bookId && bookId.startsWith('veritas-original-')) {
+      const origWords = window.VERITAS_ORIGINAL_WORDS_DATA || [];
+      pool = origWords.filter(w => w.collectionId === bookId);
+      const col = (window.VERITAS_ORIGINAL_COLLECTIONS || []).find(c => c.id === bookId);
+      title = col ? col.title : '베리타스 오리지널 보카';
+    }
+    // 3-7. 능률 고등 마스터 확인
+    else if (bookId && (bookId.startsWith('neungryul-high-') || bookId.startsWith('neungryul-csat-'))) {
+      const highWords = window.VERITAS_NEUNGRYUL_HIGH_WORDS_DATA || [];
+      pool = highWords.filter(w => w.collectionId === bookId);
+      const col = (window.VERITAS_NEUNGRYUL_HIGH_COLLECTIONS || []).find(c => c.id === bookId);
+      title = col ? col.title : '능률 VOCA 고등 마스터';
+    }
+    // 3-8. 능률 어원편 확인
+    else if (bookId === 'neungryul_etym_2025') {
+      pool = window.NEUNGRYUL_VOCA_ETYM_2025_DATA || [];
+      title = '능률 VOCA 어원편 중등';
+    }
     // 4. 스토리지 단어 검색
     else {
       const allWords = (window.storage && window.storage.words) ? window.storage.words : [];
