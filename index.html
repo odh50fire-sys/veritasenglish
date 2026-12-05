@@ -1418,78 +1418,175 @@
             </div>
             </div>
 
-            <!-- 서브뷰 B: 스마트 오답노트 & 자동 복습 -->
+            <!-- 서브뷰 B: 나만의 취약 단어 집중 공략 & 스마트 오답노트 -->
             <div id="subview-review-wrong" class="hidden space-y-6">
                 <!-- 상단 헤더 배너 -->
-            <div class="rounded-2xl bg-gradient-to-r from-rose-950 via-slate-900 to-slate-900 text-white p-6 sm:p-8 border border-slate-800 shadow-md">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="rounded-2xl bg-gradient-to-r from-rose-950 via-slate-900 to-indigo-950 text-white p-6 sm:p-8 border border-slate-800 shadow-md">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div>
                         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-rose-300 text-xs font-mono font-medium mb-3">
-                            <i data-lucide="bookmark-x" class="w-3.5 h-3.5"></i>
-                            <span>Smart Wrong-Answer Clinic • 취약점 제로 솔루션</span>
+                            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+                            <span>Weak Words Clinic &amp; Wrong-Answer Note • 취약점 제로 솔루션</span>
                         </div>
                         <h2 class="font-serif font-black text-2xl sm:text-3xl text-white tracking-tight">
-                            스마트 오답노트 & 자동 복습 시험실
+                            나만의 취약 단어 집중 공략 &amp; 스마트 오답노트
                         </h2>
                         <p class="text-slate-300 text-xs sm:text-sm mt-1.5 max-w-2xl leading-relaxed">
-                            스마트 퀴즈, 내신 독해, 서술형 어순배열에서 틀린 모든 문제가 자동으로 수집됩니다. <strong>오답 탈출 미니 시험</strong>을 통해 틀린 원인을 분석하고 100% 내 것으로 체화하세요.
+                            플래시카드·스마트 퀴즈에서 틀린 <strong>취약 단어</strong>와 독해·서술형·모의고사 <strong>문제 오답</strong>을 한곳에 모았습니다. 선택한 취약 단어로 플래시카드·스마트 퀴즈·<strong>A4 시험지/정답지 분리 인쇄</strong>를 원클릭으로 실행하세요.
                         </p>
                     </div>
 
-                    <div class="flex sm:flex-col gap-2 shrink-0">
-                        <button type="button" onclick="window.wrongNote.startRetest(5)" 
+                    <div class="flex flex-wrap sm:flex-nowrap lg:flex-col gap-2 shrink-0">
+                        <button type="button" onclick="window.wrongNote.launchWeakQuiz()" 
                             class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-serif font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95">
                             <i data-lucide="zap" class="w-4 h-4 fill-slate-950"></i>
-                            <span>⚡ 오답 탈출 미니 시험 (5제)</span>
+                            <span>⚡ 취약 단어 집중 퀴즈</span>
                         </button>
-                        <button type="button" onclick="window.wrongNote.startRetest(10)" 
-                            class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-serif font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                            <span>10문제 집중 재시험</span>
+                        <button type="button" onclick="window.wrongNote.openWeakWordsA4Test()" 
+                            class="px-4 py-2.5 rounded-xl bg-indigo-500/90 hover:bg-indigo-500 text-white border border-indigo-400/50 font-serif font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>📄 취약 단어 A4 시험지·정답지</span>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- 오답 통계 요약 3대 카드 -->
-            <div class="grid grid-cols-3 gap-3 sm:gap-4">
+            <!-- 오답·취약 통계 요약 4대 카드 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                <div class="p-4 rounded-xl bg-white border border-amber-200 shadow-2xs text-center">
+                    <div class="text-[11px] font-mono uppercase text-amber-600 font-bold">취약 단어 (집중 공략)</div>
+                    <div id="stat-weak-words-count" class="font-mono font-black text-2xl sm:text-3xl text-amber-600 mt-0.5">0</div>
+                </div>
                 <div class="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs text-center">
-                    <div class="text-[11px] font-mono uppercase text-slate-400 font-bold">누적 오답 수집</div>
+                    <div class="text-[11px] font-mono uppercase text-slate-400 font-bold">누적 문제 오답</div>
                     <div id="stat-wrong-total" class="font-mono font-black text-2xl sm:text-3xl text-slate-800 mt-0.5">0</div>
                 </div>
                 <div class="p-4 rounded-xl bg-white border border-rose-200 shadow-2xs text-center">
-                    <div class="text-[11px] font-mono uppercase text-rose-500 font-bold">미해결 오답 (집중 복습)</div>
+                    <div class="text-[11px] font-mono uppercase text-rose-500 font-bold">미해결 문제 오답</div>
                     <div id="stat-wrong-unresolved" class="font-mono font-black text-2xl sm:text-3xl text-rose-600 mt-0.5">0</div>
                 </div>
                 <div class="p-4 rounded-xl bg-white border border-emerald-200 shadow-2xs text-center">
-                    <div class="text-[11px] font-mono uppercase text-emerald-600 font-bold">극복 완료</div>
+                    <div class="text-[11px] font-mono uppercase text-emerald-600 font-bold">극복 완료 (단어+문제)</div>
                     <div id="stat-wrong-resolved" class="font-mono font-black text-2xl sm:text-3xl text-emerald-600 mt-0.5">0</div>
                 </div>
             </div>
 
-            <!-- 필터 바 (출처별 & 상태별) -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                <!-- 출처 필터 -->
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="font-bold text-slate-700 mr-1">문제 출처:</span>
-                    <button type="button" onclick="window.wrongNote.setFilter('all')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-slate-800 shadow-2xs">전체</button>
-                    <button type="button" onclick="window.wrongNote.setFilter('reading')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-indigo-800 hover:bg-indigo-50">내신 독해</button>
-                    <button type="button" onclick="window.wrongNote.setFilter('quiz')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-amber-800 hover:bg-amber-50">단어 퀴즈</button>
-                    <button type="button" onclick="window.wrongNote.setFilter('scramble')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-rose-800 hover:bg-rose-50">서술형 어순배열</button>
-                    <button type="button" onclick="window.wrongNote.setFilter('exam')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-blue-800 hover:bg-blue-50">모의고사</button>
-                    <button type="button" onclick="window.wrongNote.setFilter('grammar')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-emerald-800 hover:bg-emerald-50">문법 클리닉</button>
+            <!-- 2대 모드 전환 탭: 취약 단어 집중 공략 vs 문제 오답노트 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1">
+                    <button id="btn-clinic-tab-weak" type="button" onclick="window.wrongNote.setClinicTab('weak_words')"
+                        class="px-4 py-2 rounded-lg text-xs font-serif font-bold transition-all cursor-pointer flex items-center gap-1.5 bg-slate-900 text-white shadow-xs">
+                        <span>🎯 나만의 취약 단어장</span>
+                        <span id="badge-clinic-tab-weak" class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 font-mono text-[10px] font-black">0</span>
+                    </button>
+                    <button id="btn-clinic-tab-questions" type="button" onclick="window.wrongNote.setClinicTab('wrong_questions')"
+                        class="px-4 py-2 rounded-lg text-xs font-serif font-bold transition-all cursor-pointer flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+                        <span>📝 문제 오답노트</span>
+                        <span id="badge-clinic-tab-questions" class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 font-mono text-[10px] font-black">0</span>
+                    </button>
                 </div>
 
-                <!-- 해결 상태 필터 -->
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="window.wrongNote.setStatusFilter('unresolved')" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold">미해결만</button>
-                    <button type="button" onclick="window.wrongNote.setStatusFilter('resolved')" class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700 font-medium">극복 완료만</button>
-                    <button type="button" onclick="window.wrongNote.setStatusFilter('all')" class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700 font-medium">전체 보기</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.wrongNote.startRetest(5)"
+                        class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold cursor-pointer transition-colors">
+                        ⚡ 문제 오답 5제 재시험
+                    </button>
+                    <button type="button" onclick="window.wrongNote.startRetest(10)"
+                        class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer transition-colors">
+                        10제 재시험
+                    </button>
                 </div>
             </div>
 
-            <!-- 오답 리스트 컨테이너 -->
-            <div id="wrong-note-list-container" class="space-y-4">
-                <!-- JS 주입 -->
+            <!-- 패널 1: 나만의 취약 단어 집중 공략 (Weak Words Clinic) -->
+            <div id="clinic-panel-weak-words" class="space-y-4">
+                <!-- 취약 단어 컨트롤 & 원클릭 4대 공략 액션 바 -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="window.wrongNote.toggleSelectAllWeak()"
+                                class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold cursor-pointer transition-colors">
+                                ☑️ 전체 선택 / 해제
+                            </button>
+                            <span id="weak-selected-summary" class="text-xs font-mono text-slate-500">전체 취약 단어 대상</span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="weak-sort-select" onchange="window.wrongNote.setWeakSort(this.value)"
+                                class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 outline-none cursor-pointer">
+                                <option value="wrong_desc">오답 많은 순</option>
+                                <option value="recent_desc">최근 오답 순</option>
+                                <option value="alpha_asc">알파벳 순 (A-Z)</option>
+                            </select>
+
+                            <select id="weak-quiz-stage-select" onchange="window.wrongNote.setWeakQuizStage(this.value)"
+                                class="px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-indigo-900 outline-none cursor-pointer"
+                                title="취약 단어 스마트 퀴즈 출제 단계 선택">
+                                <option value="choice">퀴즈 1단계: 객관식</option>
+                                <option value="spelling">퀴즈 2단계: 스펠링</option>
+                                <option value="listening">퀴즈 3단계: 리스닝</option>
+                                <option value="cloze">퀴즈 4단계: 문맥 완성</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/80">
+                        <button type="button" onclick="window.wrongNote.launchWeakFlashcards()"
+                            class="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-serif font-bold shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all">
+                            <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-300"></i>
+                            <span>🃏 취약 단어 플래시카드 암기</span>
+                        </button>
+                        <button type="button" onclick="window.wrongNote.launchWeakQuiz()"
+                            class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-serif font-bold shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all">
+                            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                            <span>⚡ 취약 단어 스마트 퀴즈 풀기</span>
+                        </button>
+                        <button type="button" onclick="window.wrongNote.openWeakWordsA4Test()"
+                            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-serif font-bold shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                            <span>📄 A4 시험지·정답지 출력</span>
+                        </button>
+                        <button type="button" onclick="window.wrongNote.bulkClearWeakWords()"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-serif font-bold flex items-center gap-1.5 cursor-pointer transition-all ml-auto">
+                            <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                            <span>선택 단어 극복 완료</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 취약 단어 리스트 컨테이너 -->
+                <div id="weak-words-clinic-container" class="space-y-3">
+                    <!-- JS 주입 -->
+                </div>
+            </div>
+
+            <!-- 패널 2: 문제 오답노트 (독해/퀴즈/어순배열/모의고사/문법) -->
+            <div id="clinic-panel-wrong-questions" class="hidden space-y-4">
+                <!-- 필터 바 (출처별 & 상태별) -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                    <!-- 출처 필터 -->
+                    <div id="wrong-note-source-filters" class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-bold text-slate-700 mr-1">문제 출처:</span>
+                        <button type="button" data-wrong-source="all" onclick="window.wrongNote.setFilter('all')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white border border-slate-900 font-bold shadow-2xs cursor-pointer">전체</button>
+                        <button type="button" data-wrong-source="reading" onclick="window.wrongNote.setFilter('reading')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-indigo-800 hover:bg-indigo-50 cursor-pointer">내신 독해</button>
+                        <button type="button" data-wrong-source="quiz" onclick="window.wrongNote.setFilter('quiz')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-amber-800 hover:bg-amber-50 cursor-pointer">단어 퀴즈</button>
+                        <button type="button" data-wrong-source="scramble" onclick="window.wrongNote.setFilter('scramble')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-rose-800 hover:bg-rose-50 cursor-pointer">서술형 어순배열</button>
+                        <button type="button" data-wrong-source="exam" onclick="window.wrongNote.setFilter('exam')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-blue-800 hover:bg-blue-50 cursor-pointer">모의고사</button>
+                        <button type="button" data-wrong-source="grammar" onclick="window.wrongNote.setFilter('grammar')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-emerald-800 hover:bg-emerald-50 cursor-pointer">문법 클리닉</button>
+                    </div>
+
+                    <!-- 해결 상태 필터 -->
+                    <div id="wrong-note-status-filters" class="flex items-center gap-1.5">
+                        <button type="button" data-wrong-status="unresolved" onclick="window.wrongNote.setStatusFilter('unresolved')" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold cursor-pointer">미해결만</button>
+                        <button type="button" data-wrong-status="resolved" onclick="window.wrongNote.setStatusFilter('resolved')" class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700 font-medium cursor-pointer">극복 완료만</button>
+                        <button type="button" data-wrong-status="all" onclick="window.wrongNote.setStatusFilter('all')" class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700 font-medium cursor-pointer">전체 보기</button>
+                    </div>
+                </div>
+
+                <!-- 오답 리스트 컨테이너 -->
+                <div id="wrong-note-list-container" class="space-y-4">
+                    <!-- JS 주입 -->
+                </div>
             </div>
             </div>
 </section>
@@ -4131,7 +4228,7 @@
                     <div>
                         <h4 class="font-serif font-bold text-sm text-slate-900 mb-3 flex items-center gap-1.5">
                             <i data-lucide="medal" class="w-4 h-4 text-amber-500"></i>
-                            <span>16종 아카데믹 명예 뱃지 컬렉션</span>
+                            <span>20종 아카데믹 명예 뱃지 컬렉션</span>
                         </h4>
                         <div id="achievements-badges-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <!-- JS 렌더링 -->

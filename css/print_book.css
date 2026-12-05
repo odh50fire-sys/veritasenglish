@@ -597,6 +597,15 @@
     break-after: auto !important;
   }
 
+  /* 시험지 전용 인쇄 / 정답·해설지 전용 인쇄 분리 출력 규칙 */
+  body.print-only-test-sheets .studio-test-answer-sheet {
+    display: none !important;
+  }
+
+  body.print-only-answer-sheets .studio-test-sheet {
+    display: none !important;
+  }
+
   /* 단어 카드와 문제 분할 방지 */
   .studio-word-card,
   .studio-wb-qitem,

@@ -648,10 +648,29 @@ class QuizEngine {
             if (this.streak > this.maxStreak) this.maxStreak = this.streak;
             window.storage.recordReviewResult(currentWord.id, 'easy');
             window.storage.markWordQuizDone(currentWord.id, true);
+
+            // 취약 단어 집중 공략 모드에서 연속 2회 정답 시 자동 취약 해제
+            const storedW = window.storage.words?.find(w => w.id === currentWord.id);
+            if (storedW && storedW.isWeak) {
+                storedW.consecutiveCorrectInClinic = (storedW.consecutiveCorrectInClinic || 0) + 1;
+                if (storedW.consecutiveCorrectInClinic >= 2) {
+                    window.storage.clearWeakWord(storedW.id, { awardExp: true });
+                } else {
+                    window.storage.saveWords();
+                }
+            }
         } else {
             this.streak = 0;
             window.storage.recordReviewResult(currentWord.id, 'hard');
             window.storage.markWordQuizDone(currentWord.id, false);
+            const storedW = window.storage.words?.find(w => w.id === currentWord.id);
+            if (storedW) {
+                storedW.isWeak = true;
+                storedW.consecutiveCorrectInClinic = 0;
+                storedW.lastWrongAt = Date.now();
+                storedW.weakReason = `스마트 퀴즈 (${this.getModeName(this.currentMode)})`;
+                window.storage.saveWords();
+            }
         }
 
         // 실시간 학습 상태 및 플래너 즉시 동기화
@@ -826,6 +845,16 @@ class QuizEngine {
         if (window.plannerEngine && window.plannerEngine.render) {
             window.plannerEngine.render();
         }
+
+        // 학습 동기부여 EXP 지급 (정확도 비례 20~50 EXP) 및 일일 목표 달성 보너스 체크
+        if (window.storage && typeof window.storage.addExp === 'function' && totalQuestions > 0) {
+            const quizExp = accuracy >= 90 ? 50 : (accuracy >= 70 ? 35 : 20);
+            window.storage.addExp(quizExp, `스마트 퀴즈 완수 (${this.getModeName(this.currentMode)}, ${accuracy}%)`);
+            if (typeof window.storage.checkDailyMissionBonus === 'function') {
+                window.storage.checkDailyMissionBonus();
+            }
+        }
+
         if (window.app && window.app.renderDashboard) {
             window.app.renderDashboard();
         }

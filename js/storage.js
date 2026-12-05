@@ -807,7 +807,7 @@ class StorageManager {
 
     saveWrongAnswers() {
         try {
-            localStorage.setItem(STORAGE_KEYS.WRONG_ANSWERS, JSON.stringify(this.wrongAnswers));
+            localStorage.setItem(this.getStorageKey('WRONG_ANSWERS'), JSON.stringify(this.wrongAnswers));
         } catch (e) {
             console.error('Failed to save wrong answers:', e);
         }
@@ -815,7 +815,7 @@ class StorageManager {
 
     saveMockExams() {
         try {
-            localStorage.setItem(STORAGE_KEYS.MOCK_EXAMS, JSON.stringify(this.mockExams));
+            localStorage.setItem(this.getStorageKey('MOCK_EXAMS'), JSON.stringify(this.mockExams));
         } catch (e) {
             console.error('Failed to save mock exams:', e);
         }
@@ -834,7 +834,7 @@ class StorageManager {
 
     saveCustomCollections() {
         try {
-            localStorage.setItem(STORAGE_KEYS.CUSTOM_COLLECTIONS, JSON.stringify(this.customCollections));
+            localStorage.setItem(this.getStorageKey('CUSTOM_COLLECTIONS'), JSON.stringify(this.customCollections));
         } catch (e) {
             console.error('Failed to save custom collections:', e);
         }
@@ -842,7 +842,7 @@ class StorageManager {
 
     saveCustomWords() {
         try {
-            localStorage.setItem(STORAGE_KEYS.CUSTOM_WORDS, JSON.stringify(this.customWords));
+            localStorage.setItem(this.getStorageKey('CUSTOM_WORDS'), JSON.stringify(this.customWords));
         } catch (e) {
             console.error('Failed to save custom words:', e);
         }
@@ -886,19 +886,63 @@ class StorageManager {
     }
 
     // ------------------------------------------------------------------------
-    // 티어 & 경험치(EXP) & 뱃지 시스템
+    // 티어 & 숫자 레벨(Lv.) & 경험치(EXP) & 뱃지 시스템
     // ------------------------------------------------------------------------
+    getTierCatalog() {
+        return [
+            { key: 'bronze', name: 'Bronze Scholar', shortName: 'Bronze', icon: '🌱', rank: 1, min: 0, next: 500, rangeLabel: '0 ~ 499', color: 'text-amber-700', bg: 'bg-amber-700', cardBg: 'bg-amber-50 border-amber-200', titleColor: 'text-amber-900' },
+            { key: 'silver', name: 'Silver Scholar', shortName: 'Silver', icon: '🥉', rank: 2, min: 500, next: 1500, rangeLabel: '500 ~ 1,499', color: 'text-slate-300', bg: 'bg-slate-400', cardBg: 'bg-slate-100 border-slate-300', titleColor: 'text-slate-800' },
+            { key: 'gold', name: 'Gold Scholar', shortName: 'Gold', icon: '🥈', rank: 3, min: 1500, next: 3500, rangeLabel: '1,500 ~ 3,499', color: 'text-amber-400', bg: 'bg-amber-500', cardBg: 'bg-yellow-50 border-yellow-300', titleColor: 'text-yellow-800' },
+            { key: 'platinum', name: 'Platinum Scholar', shortName: 'Platinum', icon: '🥇', rank: 4, min: 3500, next: 7000, rangeLabel: '3,500 ~ 6,999', color: 'text-emerald-400', bg: 'bg-emerald-600', cardBg: 'bg-teal-50 border-teal-200', titleColor: 'text-teal-800' },
+            { key: 'diamond', name: 'Diamond Fellow', shortName: 'Diamond', icon: '💎', rank: 5, min: 7000, next: 12000, rangeLabel: '7,000 ~ 11,999', color: 'text-cyan-400', bg: 'bg-cyan-500', cardBg: 'bg-cyan-50 border-cyan-200', titleColor: 'text-cyan-800' },
+            { key: 'master', name: 'Grand Veritas Master', shortName: 'Master', icon: '👑', rank: 6, min: 12000, next: null, rangeLabel: '12,000+ EXP', color: 'text-amber-500', bg: 'bg-gradient-to-r from-amber-500 to-yellow-300', cardBg: 'bg-purple-50 border-purple-200', titleColor: 'text-purple-900' }
+        ];
+    }
+
     calculateTier(exp) {
-        if (exp >= 12000) return { key: 'master', name: 'Grand Veritas Master', rank: 6, min: 12000, next: null, color: 'text-amber-500', bg: 'bg-gradient-to-r from-amber-500 to-yellow-300' };
-        if (exp >= 7000) return { key: 'diamond', name: 'Diamond Fellow', rank: 5, min: 7000, next: 12000, color: 'text-cyan-400', bg: 'bg-cyan-500' };
-        if (exp >= 3500) return { key: 'platinum', name: 'Platinum Scholar', rank: 4, min: 3500, next: 7000, color: 'text-emerald-400', bg: 'bg-emerald-600' };
-        if (exp >= 1500) return { key: 'gold', name: 'Gold Scholar', rank: 3, min: 1500, next: 3500, color: 'text-amber-400', bg: 'bg-amber-500' };
-        if (exp >= 500) return { key: 'silver', name: 'Silver Scholar', rank: 2, min: 500, next: 1500, color: 'text-slate-300', bg: 'bg-slate-400' };
-        return { key: 'bronze', name: 'Bronze Scholar', rank: 1, min: 0, next: 500, color: 'text-amber-700', bg: 'bg-amber-700' };
+        const val = Math.max(0, Number(exp) || 0);
+        const tiers = this.getTierCatalog();
+        for (let i = tiers.length - 1; i >= 0; i--) {
+            if (val >= tiers[i].min) return tiers[i];
+        }
+        return tiers[0];
     }
 
     getCurrentTier() {
         return this.calculateTier(this.userProfile.exp || 0);
+    }
+
+    /**
+     * EXP 기반 실시간 학도 레벨 계산 (Lv.1 ~ 무제한)
+     * Lv.1→2: 100 EXP, 이후 레벨당 +40 EXP씩 완만 증가 (최대 500 EXP/레벨 캡)
+     */
+    calculateLevel(exp) {
+        let remaining = Math.max(0, Math.floor(Number(exp) || 0));
+        let level = 1;
+        let requiredForNext = 100;
+        let cumulativeStart = 0;
+
+        while (remaining >= requiredForNext) {
+            remaining -= requiredForNext;
+            cumulativeStart += requiredForNext;
+            level += 1;
+            requiredForNext = Math.min(500, 100 + (level - 1) * 40);
+        }
+
+        const progressPercent = Math.min(100, Math.max(0, Math.round((remaining / requiredForNext) * 100)));
+        return {
+            level,
+            currentLevelExp: remaining,
+            requiredForNext,
+            remainingToNext: requiredForNext - remaining,
+            progressPercent,
+            totalExp: Math.max(0, Math.floor(Number(exp) || 0)),
+            nextLevelTotalExp: cumulativeStart + requiredForNext
+        };
+    }
+
+    getCurrentLevel() {
+        return this.calculateLevel(this.userProfile.exp || 0);
     }
 
     /**
@@ -969,13 +1013,10 @@ class StorageManager {
     addExp(amount, reason = '') {
         if (!amount || amount <= 0) return { gained: 0, newExp: this.userProfile.exp };
         const prevTier = this.getCurrentTier();
+        const prevLevel = this.getCurrentLevel();
+
         this.userProfile.exp = (this.userProfile.exp || 0) + amount;
-        const newTier = this.getCurrentTier();
-        const tierChanged = prevTier.key !== newTier.key && newTier.rank > prevTier.rank;
-        if (tierChanged) {
-            this.userProfile.tier = newTier.key;
-        }
-        
+
         // EXP 획득 이력 기록 (최근 100건)
         if (!Array.isArray(this.userProfile.expHistory)) {
             this.userProfile.expHistory = [];
@@ -990,21 +1031,54 @@ class StorageManager {
             this.userProfile.expHistory = this.userProfile.expHistory.slice(-100);
         }
 
-        // 뱃지 검사
+        // 뱃지 검사 (해금 보너스 EXP까지 반영 후 최종 레벨/티어 계산)
         const unlockedBadges = this.checkAndUnlockBadges();
+
+        const newTier = this.getCurrentTier();
+        const newLevel = this.getCurrentLevel();
+        const tierChanged = prevTier.key !== newTier.key && newTier.rank > prevTier.rank;
+        const levelUp = newLevel.level > prevLevel.level;
+
+        if (tierChanged) {
+            this.userProfile.tier = newTier.key;
+        }
+        this.userProfile.level = newLevel.level;
         this.saveUserProfile();
 
-        if (window.achievements && typeof window.achievements.renderHeaderCapsule === 'function') {
-            window.achievements.renderHeaderCapsule();
+        if (window.achievements) {
+            if (typeof window.achievements.renderHeaderCapsule === 'function') {
+                window.achievements.renderHeaderCapsule();
+            }
+            if (typeof window.achievements.renderDashboardCard === 'function') {
+                window.achievements.renderDashboardCard();
+            }
+            if (typeof window.achievements.showFloatingExpGain === 'function') {
+                window.achievements.showFloatingExpGain(amount, reason || '학습 완료');
+            }
+            if ((levelUp || tierChanged) && typeof window.achievements.triggerLevelUpCelebration === 'function') {
+                window.achievements.triggerLevelUpCelebration({
+                    prevLevel,
+                    newLevel,
+                    prevTier,
+                    newTier,
+                    levelUp,
+                    tierChanged,
+                    amount,
+                    reason: reason || '학습 완료'
+                });
+            }
         }
 
-        if (window.readingEngine && typeof window.readingEngine.showToast === 'function') {
+        if (!levelUp && !tierChanged && window.readingEngine && typeof window.readingEngine.showToast === 'function') {
             window.readingEngine.showToast(`✨ +${amount} EXP 획득! (${reason || '학습 완료'})`);
         }
 
         return {
             gained: amount,
             newExp: this.userProfile.exp,
+            levelUp,
+            prevLevel,
+            newLevel,
             tierChanged,
             newTier,
             unlockedBadges
@@ -1016,6 +1090,7 @@ class StorageManager {
         const lastDate = this.userProfile.lastActiveDate;
         if (!lastDate) {
             this.userProfile.streak = 1;
+            this.userProfile.maxStreak = Math.max(this.userProfile.maxStreak || 0, 1);
             this.userProfile.lastActiveDate = today;
             this.saveUserProfile();
             return;
@@ -1029,20 +1104,77 @@ class StorageManager {
         } else {
             this.userProfile.streak = 1; // 연속 끊김
         }
+        this.userProfile.maxStreak = Math.max(this.userProfile.maxStreak || 0, this.userProfile.streak);
         this.userProfile.lastActiveDate = today;
         this.saveUserProfile();
         this.addExp(20, '매일 출석 보너스');
+    }
+
+    /**
+     * 잔디(HeatmapEngine)의 실제 연속 학습 기록과 프로필 스트릭 동기화
+     */
+    syncStreakFromHeatmap(currentStreak = 0, maxStreak = 0, studiedToday = false) {
+        if (!this.userProfile) return;
+        const safeCurrent = Math.max(0, Number(currentStreak) || 0);
+        const safeMax = Math.max(0, Number(maxStreak) || 0);
+        const prevStreak = this.userProfile.streak || 0;
+
+        this.userProfile.heatmapStreak = safeCurrent;
+        this.userProfile.studiedToday = Boolean(studiedToday);
+        if (safeCurrent > prevStreak) {
+            this.userProfile.streak = safeCurrent;
+        }
+        this.userProfile.maxStreak = Math.max(this.userProfile.maxStreak || 0, safeMax, this.userProfile.streak || 0);
+        this.saveUserProfile();
+
+        // 스트릭이 상승했거나 마일스톤을 달성한 경우 배지 검사
+        this.checkAndUnlockBadges();
+        if (window.achievements && typeof window.achievements.renderDashboardCard === 'function') {
+            window.achievements.renderDashboardCard();
+        }
+    }
+
+    /**
+     * 일일 학습 목표 달성 체크 및 1일 1회 보너스(+30 EXP) + 축하 연출
+     */
+    checkDailyMissionBonus() {
+        const today = this.getTodayDateString();
+        if (this.userProfile.lastDailyBonusDate === today) return false;
+
+        const target = Number(this.settings?.dailyTarget) || 20;
+        const todayDoneCount = (this.words || []).filter(w => {
+            if (w.isReadingPassage || w.isGrammarUnit || w.isEBookTask) return false;
+            const reviewedToday = w.lastReviewed && String(w.lastReviewed).slice(0, 10) === today;
+            const completedToday = w.completedAt && String(w.completedAt).slice(0, 10) === today;
+            return reviewedToday || completedToday;
+        }).length;
+
+        if (todayDoneCount >= target) {
+            this.userProfile.lastDailyBonusDate = today;
+            this.userProfile.studiedToday = true;
+            this.saveUserProfile();
+            this.addExp(30, `일일 학습 목표 달성 (${target}단어 완수)`);
+            if (window.achievements && typeof window.achievements.triggerDailyMissionCelebration === 'function') {
+                window.achievements.triggerDailyMissionCelebration({ target, completed: todayDoneCount, bonusExp: 30 });
+            }
+            return true;
+        }
+        return false;
     }
 
     checkAndUnlockBadges() {
         if (!this.userProfile.badges) this.userProfile.badges = [];
         const currentBadges = new Set(this.userProfile.badges);
         const newUnlocked = [];
+        const effectiveStreak = Math.max(this.userProfile.streak || 0, this.userProfile.heatmapStreak || 0, this.userProfile.maxStreak || 0);
 
         const BADGE_RULES = [
-            { id: 'streak_3', name: '작심삼일 탈출', desc: '3일 연속 학습 달성', exp: 100, check: () => (this.userProfile.streak || 0) >= 3 },
-            { id: 'streak_7', name: '성실의 미덕', desc: '7일 연속 학습 달성', exp: 150, check: () => (this.userProfile.streak || 0) >= 7 },
-            { id: 'streak_30', name: '불굴의 학도', desc: '30일 연속 학습 달성', exp: 300, check: () => (this.userProfile.streak || 0) >= 30 },
+            { id: 'streak_3', name: '작심삼일 탈출', desc: '3일 연속 학습 달성', exp: 100, check: () => effectiveStreak >= 3 },
+            { id: 'streak_7', name: '성실의 미덕', desc: '7일 연속 학습 달성', exp: 150, check: () => effectiveStreak >= 7 },
+            { id: 'streak_14', name: '2주 연속 습관', desc: '14일 연속 학습 달성', exp: 200, check: () => effectiveStreak >= 14 },
+            { id: 'streak_30', name: '불굴의 학도', desc: '30일 연속 학습 달성', exp: 300, check: () => effectiveStreak >= 30 },
+            { id: 'streak_60', name: '습관의 정점', desc: '60일 연속 학습 달성', exp: 400, check: () => effectiveStreak >= 60 },
+            { id: 'streak_100', name: '베리타스 레전드', desc: '100일 연속 학습 달성', exp: 600, check: () => effectiveStreak >= 100 },
             { id: 'voca_50', name: '어휘 탐험가', desc: '단어 50개 마스터 (플래시카드+퀴즈)', exp: 100, check: () => this.words.filter(w => (w.flashcardDone && w.quizDone) || w.studyCompleted).length >= 50 },
             { id: 'voca_200', name: '보카 마스터', desc: '단어 200개 마스터', exp: 200, check: () => this.words.filter(w => (w.flashcardDone && w.quizDone) || w.studyCompleted).length >= 200 },
             { id: 'voca_500', name: '걸어다니는 사전', desc: '단어 500개 마스터', exp: 300, check: () => this.words.filter(w => (w.flashcardDone && w.quizDone) || w.studyCompleted).length >= 500 },
@@ -1053,6 +1185,7 @@ class StorageManager {
             { id: 'scramble_20', name: '서술형 마스터', desc: '서술형 어순배열 20문장 성공', exp: 200, check: () => (this.userProfile.completedScrambles || []).length >= 20 },
             { id: 'wrong_5', name: '오답 청소기', desc: '오답노트 5문제 극복 완료', exp: 100, check: () => (this.wrongAnswers || []).filter(w => w.isResolved).length >= 5 },
             { id: 'wrong_20', name: '약점 제로', desc: '오답노트 20문제 극복 완료', exp: 200, check: () => (this.wrongAnswers || []).filter(w => w.isResolved).length >= 20 },
+            { id: 'weak_master_10', name: '취약 어휘 헌터', desc: '취약 단어 10개 극복 완료', exp: 150, check: () => (this.userProfile.resolvedWeakWordsCount || 0) >= 10 },
             { id: 'exam_1', name: '실전 첫걸음', desc: '내신 모의고사 1회 완주', exp: 100, check: () => (this.mockExams || []).length >= 1 },
             { id: 'exam_5', name: '시험의 고수', desc: '내신 모의고사 5회 완주', exp: 200, check: () => (this.mockExams || []).length >= 5 },
             { id: 'tier_silver', name: '정진하는 학도', desc: '실버 학도(500 EXP) 등극', exp: 150, check: () => (this.userProfile.exp || 0) >= 500 }
@@ -1063,15 +1196,26 @@ class StorageManager {
                 currentBadges.add(badge.id);
                 this.userProfile.badges.push(badge.id);
                 newUnlocked.push(badge);
-                // 뱃지 해금 보너스 경험치 지급 (순환 방지 위해 직접 합산)
+                // 뱃지 해금 보너스 경험치 지급 (순환 방지 위해 직접 합산 + 이력 기록)
                 this.userProfile.exp = (this.userProfile.exp || 0) + badge.exp;
+                if (!Array.isArray(this.userProfile.expHistory)) this.userProfile.expHistory = [];
+                this.userProfile.expHistory.push({
+                    amount: badge.exp,
+                    reason: `🏅 업적 뱃지 달성: ${badge.name}`,
+                    timestamp: new Date().toISOString(),
+                    totalExp: this.userProfile.exp
+                });
             }
         });
 
         if (newUnlocked.length > 0) {
             this.saveUserProfile();
-            if (window.achievements && typeof window.achievements.triggerBadgeCelebration === 'function') {
-                window.achievements.triggerBadgeCelebration(newUnlocked[0]);
+            if (window.achievements) {
+                if (typeof window.achievements.queueBadgeCelebrations === 'function') {
+                    window.achievements.queueBadgeCelebrations(newUnlocked);
+                } else if (typeof window.achievements.triggerBadgeCelebration === 'function') {
+                    window.achievements.triggerBadgeCelebration(newUnlocked[0]);
+                }
             }
         }
         return newUnlocked;
@@ -1766,7 +1910,7 @@ class StorageManager {
 
     saveDailyMissions() {
         try {
-            localStorage.setItem(STORAGE_KEYS.DAILY_MISSIONS, JSON.stringify(this.dailyMissions));
+            localStorage.setItem(this.getStorageKey('DAILY_MISSIONS'), JSON.stringify(this.dailyMissions));
         } catch (e) {
             console.error('Failed to save daily missions:', e);
         }
@@ -3605,7 +3749,70 @@ class StorageManager {
     }
 
     getWeakWords() {
-        return this.words.filter(w => !w.isReadingPassage && !w.isGrammarUnit && (w.isWeak || (w.wrongCount > 0 && w.wrongCount >= w.correctCount)));
+        return (this.words || [])
+            .filter(w => !w.isReadingPassage && !w.isGrammarUnit && !w.isEBookTask && (w.isWeak || (w.wrongCount > 0 && w.wrongCount >= (w.correctCount || 0))))
+            .sort((a, b) => {
+                const diffWrong = (b.wrongCount || 0) - (a.wrongCount || 0);
+                if (diffWrong !== 0) return diffWrong;
+                const timeA = a.lastWrongAt || a.lastForgotten || 0;
+                const timeB = b.lastWrongAt || b.lastForgotten || 0;
+                return timeB - timeA;
+            });
+    }
+
+    /**
+     * 취약 단어 등록 및 오답 횟수 누적
+     */
+    markWordAsWeak(id, reason = '') {
+        const word = (this.words || []).find(w => w.id === id);
+        if (!word) return null;
+
+        word.isWeak = true;
+        word.wrongCount = (word.wrongCount || 0) + 1;
+        word.consecutiveCorrectInClinic = 0;
+        word.lastWrongAt = Date.now();
+        if (reason) word.weakReason = reason;
+        this.saveWords();
+
+        if (window.wrongNote && typeof window.wrongNote.render === 'function') {
+            window.wrongNote.render();
+        }
+        return word;
+    }
+
+    /**
+     * 취약 단어 극복 완료 (마스터 처리) + 보너스 EXP 지급
+     */
+    clearWeakWord(id, { awardExp = true } = {}) {
+        const word = (this.words || []).find(w => w.id === id);
+        if (!word) return false;
+
+        const wasWeak = Boolean(word.isWeak || (word.wrongCount > 0 && word.wrongCount >= (word.correctCount || 0)));
+        word.isWeak = false;
+        word.weakClearedAt = this.getTodayDateString();
+        word.consecutiveCorrectInClinic = 0;
+        if ((word.correctCount || 0) <= (word.wrongCount || 0)) {
+            word.correctCount = (word.wrongCount || 0) + 1;
+        }
+        if ((word.stage || 1) < 2) {
+            word.stage = 2;
+        }
+        this.saveWords();
+
+        if (wasWeak) {
+            this.userProfile.resolvedWeakWordsCount = (this.userProfile.resolvedWeakWordsCount || 0) + 1;
+            this.saveUserProfile();
+            if (awardExp) {
+                this.addExp(10, `취약 단어 극복 완료 (${word.word})`);
+            } else {
+                this.checkAndUnlockBadges();
+            }
+        }
+
+        if (window.wrongNote && typeof window.wrongNote.render === 'function') {
+            window.wrongNote.render();
+        }
+        return true;
     }
 
     /**

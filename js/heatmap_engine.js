@@ -260,6 +260,12 @@ class HeatmapEngine {
       totalWordsReviewed
     };
 
+    // 프로필 연속 출석(Streak) 및 업적 배지와 실시간 동기화
+    const studiedToday = Boolean(dataMap[todayStr] && dataMap[todayStr].count > 0);
+    if (window.storage && typeof window.storage.syncStreakFromHeatmap === 'function') {
+      window.storage.syncStreakFromHeatmap(currentStreak, maxStreak, studiedToday);
+    }
+
     // 3. 에빙하우스 망각곡선 미래 복습 예정일 계산
     this.calculateForecast(words, today);
   }

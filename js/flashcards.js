@@ -390,6 +390,14 @@ class FlashcardEngine {
                 if (!this.sessionHardWords.some(w => w.id === currentWord.id)) {
                     this.sessionHardWords.push(currentWord);
                 }
+                // 취약 단어 클리닉 즉시 연동 (오답 이유 및 타임스탬프 보강)
+                const storedWord = window.storage.words?.find(w => w.id === currentWord.id);
+                if (storedWord) {
+                    storedWord.isWeak = true;
+                    storedWord.lastWrongAt = Date.now();
+                    storedWord.weakReason = '플래시카드 어려움';
+                    window.storage.saveWords();
+                }
             }
 
             // 실시간 학습 현황 및 플래너 동기화
@@ -675,6 +683,14 @@ class FlashcardEngine {
             window.storage.checkAndMarkDayCompletion(today);
             if (window.plannerEngine && window.plannerEngine.render) {
                 window.plannerEngine.render();
+            }
+
+            // 학습 동기부여 EXP 지급 (+25 EXP) 및 일일 목표 달성 보너스 체크
+            if (window.storage && typeof window.storage.addExp === 'function' && this.reviewedSession.total > 0) {
+                window.storage.addExp(25, `플래시카드 완수 (${this.reviewedSession.total}단어)`);
+                if (typeof window.storage.checkDailyMissionBonus === 'function') {
+                    window.storage.checkDailyMissionBonus();
+                }
             }
 
             // 요구사항 6: 취약 단어 보기 & 반대 모드로 뒤집기 버튼 상태 갱신
