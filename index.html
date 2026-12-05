@@ -956,6 +956,35 @@
                     <div id="fc-progress-bar" class="bg-blue-900 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
                 </div>
 
+                <!-- 원어민 TTS 억양·배속 조절 & 섀도잉 발음 체크 툴바 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-mono font-bold text-[11px] text-slate-500 mr-1">🎙️ 원어민 음성:</span>
+                        <button type="button" data-tts-accent-toggle onclick="window.tts && window.tts.toggleAccent(); window.flashcardEngine && window.flashcardEngine.playAudio();"
+                            class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-slate-800 font-bold text-[11px] cursor-pointer transition-colors" title="미국식(US) / 영국식(UK) 원어민 발음 전환">
+                            🇺🇸 미국식 (US)
+                        </button>
+                        <select data-tts-rate-select onchange="window.tts && window.tts.setRate(this.value, true)"
+                            class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-mono font-bold text-[11px] outline-none cursor-pointer" title="원어민 발음 속도 조절">
+                            <option value="0.75">0.75x 느리게</option>
+                            <option value="0.9">0.9x 차분하게</option>
+                            <option value="1" selected>1.0x 표준</option>
+                            <option value="1.15">1.15x 빠르게</option>
+                            <option value="1.25">1.25x 원어민</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="window.flashcardEngine && window.flashcardEngine.openShadowingForCurrentCard(false)"
+                            class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-serif font-bold text-[11px] shadow-2xs flex items-center gap-1 cursor-pointer transition-all active:scale-95" title="현재 영단어를 마이크로 따라 말하고 발음 정확도 체크">
+                            <span>🎙️ 단어 따라 말하기</span>
+                        </button>
+                        <button type="button" onclick="window.flashcardEngine && window.flashcardEngine.openShadowingForCurrentCard(true)"
+                            class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-serif font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-all active:scale-95" title="현재 예문을 마이크로 따라 말하고 섀도잉 체크">
+                            <span>🗣️ 예문 섀도잉</span>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- 플래시카드 메인 뷰 -->
                 <div id="flashcard-active-view" class="space-y-6">
                     <div class="flashcard-perspective">
@@ -1601,10 +1630,10 @@
                     <div>
                         <h2 class="font-serif font-black text-2xl text-slate-900 flex items-center gap-2">
                             <i data-lucide="sparkles" class="w-6 h-6 text-amber-500"></i>
-                            원어민 실전 표현 & 뉘앙스 Lab
+                            원어민 실전 스피킹 &amp; 미디어 표현 Lab
                         </h2>
                         <p class="text-slate-500 text-sm mt-1">
-                            교과서 영어에서 한 걸음 더 나아가, 원어민들이 일상과 학술에서 자연스럽게 쓰는 미묘한 뉘앙스 차이와 연어를 마스터하세요.
+                            실제 YouTube 공식 영상·영화·시트콤·애니메이션 속 원어민 대사를 <strong>영상 감상 → 자막 ON/OFF &amp; 파란색 핵심 표현 반복 → 4종 멀티 회화 섀도잉</strong>으로 입에 완전히 붙이세요.
                         </p>
                     </div>
                     <!-- 검색 입력창 & 가이드 버튼 -->
@@ -1614,9 +1643,33 @@
                         </a>
                         <div class="relative w-full sm:w-64">
                             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" placeholder="표현 검색..." class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-900" oninput="window.nativeExpressionsEngine.setSearch(this.value)">
+                            <input type="text" placeholder="표현·작품 검색..." class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-900" oninput="window.nativeExpressionsEngine.setSearch(this.value)">
                         </div>
                     </div>
+                </div>
+
+                <!-- 4대 트랙 전환 스위처 (신규 YouTube 공식 · 미디어 8대 · 작품별 정주행 5대 · 기존 클래식 구버전 보존) -->
+                <div id="native-track-switcher" class="grid grid-cols-2 lg:grid-cols-4 gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
+                    <button type="button" data-native-track="youtube" onclick="window.nativeExpressionsEngine.setTrack('youtube')"
+                        class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-slate-900 text-white shadow-sm">
+                        <div class="text-xs font-serif font-black flex items-center gap-1.5"><span>▶️</span><span>YouTube 100% 공식 영상</span></div>
+                        <div class="text-[10px] opacity-80 font-mono mt-0.5">5시리즈 • 20공식클립 • 타임스탬프</div>
+                    </button>
+                    <button type="button" data-native-track="media" onclick="window.nativeExpressionsEngine.setTrack('media')"
+                        class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs font-serif font-black flex items-center gap-1.5"><span>🎬</span><span>미디어 테마 스피킹</span></div>
+                        <div class="text-[10px] opacity-75 font-mono mt-0.5">8시리즈 × 20단원 • 640표현</div>
+                    </button>
+                    <button type="button" data-native-track="scene" onclick="window.nativeExpressionsEngine.setTrack('scene')"
+                        class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs font-serif font-black flex items-center gap-1.5"><span>🎞️</span><span>작품별 장면 정주행</span></div>
+                        <div class="text-[10px] opacity-75 font-mono mt-0.5">5대 작품 • 170장면 • 680표현</div>
+                    </button>
+                    <button type="button" data-native-track="classic" onclick="window.nativeExpressionsEngine.setTrack('classic')"
+                        class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs font-serif font-black flex items-center gap-1.5"><span>📚</span><span>클래식 Lab (구버전)</span></div>
+                        <div class="text-[10px] opacity-75 font-mono mt-0.5">기존 8시리즈 • 80단원 원본 보존</div>
+                    </button>
                 </div>
 
                 <!-- 오늘의 원어민 데일리 미션 (실전 콜로케이션 1개 + 핵심 구동사/슬랭 1개) -->
@@ -1624,15 +1677,15 @@
                     <!-- JS 주입 -->
                 </div>
 
-                <!-- 8대 전문 시리즈 셀렉터 덱 (Series Deck) -->
+                <!-- 전문 시리즈 셀렉터 덱 (Series Deck) -->
                 <div class="space-y-3 mb-6">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="text-base font-serif font-black text-slate-900 flex items-center gap-1.5">
-                                <span>📚</span> 8대 전문 시리즈 체계 (총 80개 단원 • 320개 표현)
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="series-deck-heading" class="text-base font-serif font-black text-slate-900 flex items-center gap-1.5">
+                                <span>▶️</span> YouTube 100% 공식 영상 타임스탬프 스피킹 Lab
                             </span>
-                            <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-mono font-bold">
-                                4단계 스튜디오 파이프라인
+                            <span id="series-deck-mode-badge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-mono font-bold">
+                                영상·섀도잉 4단계 스튜디오
                             </span>
                         </div>
                         <span id="series-deck-overall-progress" class="text-xs font-mono font-bold text-slate-500">
@@ -1640,13 +1693,13 @@
                         </span>
                     </div>
 
-                    <!-- 8개 시리즈 카드 그리드 -->
-                    <div id="native-series-deck" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <!-- 시리즈 카드 그리드 -->
+                    <div id="native-series-deck" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                         <!-- JS 주입 -->
                     </div>
                 </div>
 
-                <!-- 선택된 시리즈의 10개 단원 학습 그리드 (Units Grid) -->
+                <!-- 선택된 시리즈의 단원/장면 학습 그리드 (Units Grid) -->
                 <div id="native-series-units-section" class="p-5 sm:p-6 bg-slate-50/80 rounded-2xl border border-slate-200 space-y-4 mb-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
                         <div class="min-w-0">
@@ -1673,7 +1726,12 @@
                         </div>
                     </div>
 
-                    <!-- 10개 단원 카드 그리드 -->
+                    <!-- 에피소드 / 시즌 빠른 필터 바 (HSMTMTS 시즌 1 · 프렌즈 등 대량 장면 시리즈 전용) -->
+                    <div id="native-episode-filter-bar" class="hidden flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-200/70">
+                        <!-- JS 동적 주입 -->
+                    </div>
+
+                    <!-- 단원/장면 카드 그리드 -->
                     <div id="native-series-units-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
                         <!-- JS 주입 -->
                     </div>
@@ -3635,8 +3693,8 @@
     <!-- ======================================================================
          MODAL: 원어민 실전 표현 & 뉘앙스 4단계 몰입형 스튜디오 (Studio Modal)
          ====================================================================== -->
-    <div id="modal-expression-studio" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-2 sm:p-4">
-        <div class="relative w-full max-w-5xl h-[94vh] bg-white rounded-3xl shadow-2xl border border-slate-700/60 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
+    <div id="modal-expression-studio" class="fixed inset-0 z-50 bg-slate-950/85 hidden flex items-center justify-center p-2 sm:p-4">
+        <div class="relative w-full max-w-5xl h-[94vh] bg-white rounded-3xl shadow-2xl border border-slate-700/60 overflow-hidden flex flex-col">
             <!-- 스튜디오 최상단 헤더 바 -->
             <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0 gap-3">
                 <!-- 좌측 단원 정보 -->
@@ -4597,6 +4655,9 @@
     <script src="data/neungryul_high_voca.js?v=20261121_polysemy"></script>
     <script src="data/native_expressions.js"></script>
     <script src="data/native_expressions_series_data.js?v=20261127_accurate_examples_v1"></script>
+    <script src="data/native_youtube_verified_data.js?v=20261206_v5"></script>
+    <script src="data/native_media_speaking_data.js?v=20261206_v5"></script>
+    <script src="data/native_scene_series_data.js?v=20261206_v5"></script>
     <script src="data/reading_passages.js?v=20261121_lemmatize"></script>
     <script src="data/curated_vocabulary.js?v=20261120_h400"></script>
     <script src="data/veritas_original_collections.js"></script>
@@ -4613,7 +4674,9 @@
     <script src="data/themed_voca_series.js"></script>
     <script src="data/assistant_data.js"></script>
     
-    <script src="js/tts.js"></script>
+    <script src="js/tts.js?v=20261206_v6"></script>
+    <script src="js/speech_shadowing.js?v=20261206_v6"></script>
+    <script src="js/study_report.js?v=20261206_v6"></script>
     <script src="js/context_sentence_helper.js"></script>
     
     <!-- 구글 Firebase Realtime Database SDK (기기간 무과금 실시간 동기화) -->
@@ -4621,14 +4684,14 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <script src="js/cloud_sync.js"></script>
 
-    <script src="js/storage.js?v=20261129_isolation_v2"></script>
+    <script src="js/storage.js?v=20261206_v6"></script>
     <script src="js/custom_voca_ai.js"></script>
     <script src="js/ocr.js"></script>
-    <script src="js/flashcards.js?v=20261129_isolation_v2"></script>
+    <script src="js/flashcards.js?v=20261206_v6"></script>
     <script src="js/quiz.js?v=20261129_isolation_v2"></script>
     <script src="js/review.js?v=20261127_heatmap_sync_v2"></script>
     <script src="js/planner.js?v=20261129_isolation_v2"></script>
-    <script src="js/expressions.js?v=20261129_isolation_v2"></script>
+    <script src="js/expressions.js?v=20261206_v6"></script>
     <script src="js/dictionary.js"></script>
     <script src="js/reading.js?v=20261129_isolation_v2"></script>
     <script src="js/level_test.js?v=20261126_v401"></script>
@@ -4636,14 +4699,14 @@
     
         <script src="data/scramble_sentences.js"></script>
     <script src="js/scramble.js"></script>
-    <script src="js/achievements.js"></script>
+    <script src="js/achievements.js?v=20261206_v6"></script>
     <script src="js/wrong_note.js?v=20261127_checkpoint_history_v1"></script>
     <script src="js/exam_studio.js"></script>
     <!-- 부교재 전용 보카북 & 워크북 맞춤 인쇄 스튜디오 엔진 -->
     <script src="js/book_studio.js?v=20261120_h400"></script>
     <!-- 차세대 스마트 고도화 5대 엔진: 잔디 히트맵, 워크맨, 지식그래프, 영작튜터, 단어배틀 -->
     <script src="js/heatmap_engine.js?v=20261127_grid_align_v3"></script>
-    <script src="js/audiobook_player.js"></script>
+    <script src="js/audiobook_player.js?v=20261206_v6"></script>
     <!-- 워드 러시: 서바이벌 타임어택 (능동적 인출 & 4대 모드 아케이드 복습 게임) -->
     <script src="js/word_rush.js?v=20261127_rush_v1"></script>
     <!-- 베리타스 AI 튜터 (단어 질의응답 & 사이트 기능 가이드 위젯) -->
@@ -5220,12 +5283,19 @@
                     <button id="audiobook-mode-btn-C" onclick="window.audiobookPlayer && window.audiobookPlayer.setMode('C')" class="px-2 py-1 rounded bg-white/10 text-slate-300 transition-colors cursor-pointer" title="모드 C: 차분한 톤 + 수면 앰비언트 + 타이머">수면</button>
                 </div>
 
+                <!-- 미국/영국 억양 토글 -->
+                <button type="button" data-tts-accent-short onclick="window.audiobookPlayer && window.audiobookPlayer.toggleAccent()"
+                    class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 text-[11px] font-mono font-bold border border-slate-700 cursor-pointer transition-colors" title="미국식(US) / 영국식(UK) 발음 전환">
+                    🇺🇸 US
+                </button>
+
                 <!-- 배속 드롭다운 -->
-                <select id="audiobook-speed-select" onchange="window.audiobookPlayer && window.audiobookPlayer.setSpeed(this.value)" class="bg-slate-900 text-slate-300 text-[11px] font-mono font-bold px-2 py-1 rounded-lg border border-slate-800 outline-none cursor-pointer">
-                    <option value="0.8">0.8x</option>
-                    <option value="1.0" selected>1.0x</option>
-                    <option value="1.2">1.2x</option>
-                    <option value="1.5">1.5x</option>
+                <select id="audiobook-speed-select" data-tts-rate-select onchange="window.audiobookPlayer && window.audiobookPlayer.setSpeed(this.value)" class="bg-slate-900 text-slate-300 text-[11px] font-mono font-bold px-2 py-1 rounded-lg border border-slate-800 outline-none cursor-pointer">
+                    <option value="0.75">0.75x</option>
+                    <option value="0.9">0.9x</option>
+                    <option value="1" selected>1.0x</option>
+                    <option value="1.15">1.15x</option>
+                    <option value="1.25">1.25x</option>
                 </select>
 
                 <!-- 서랍 확장/축소 토글 -->

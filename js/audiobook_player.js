@@ -496,7 +496,14 @@ class AudiobookPlayer {
 
   setSpeed(speedVal) {
     this.speed = parseFloat(speedVal) || 1.0;
-    if (window.tts) window.tts.setRate(this.speed);
+    if (window.tts) window.tts.setRate(this.speed, true);
+    this.updateUI();
+  }
+
+  toggleAccent() {
+    if (window.tts && typeof window.tts.toggleAccent === 'function') {
+      window.tts.toggleAccent();
+    }
     this.updateUI();
   }
 

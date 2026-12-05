@@ -370,6 +370,18 @@ class FlashcardEngine {
         }
     }
 
+    openShadowingForCurrentCard(useExample = false) {
+        const currentWord = this.deck[this.currentIndex];
+        if (!currentWord || !window.shadowingEngine) return;
+        const targetText = (useExample && currentWord.example) ? currentWord.example : currentWord.word;
+        const meaning = (useExample && currentWord.example) ? (currentWord.exampleMeaning || currentWord.meaning) : currentWord.meaning;
+        window.shadowingEngine.openPracticeModal({
+            targetText,
+            meaning,
+            title: useExample ? '플래시카드 예문 섀도잉 체크' : '플래시카드 영단어 발음 체크'
+        });
+    }
+
     rateCard(rating) {
         if (this.deck.length === 0) return;
 

@@ -606,6 +606,38 @@
     display: none !important;
   }
 
+  /* 주간·월간 학습 성취 리포트 A4 1장 공식 성적표 전용 인쇄 규칙 */
+  body.is-printing-study-report > :not(#modal-study-report) {
+    display: none !important;
+  }
+
+  body.is-printing-study-report #modal-study-report {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+    backdrop-filter: none !important;
+  }
+
+  body.is-printing-study-report #modal-study-report > div {
+    background: white !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.is-printing-study-report #study-report-a4-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 265mm !important;
+    margin: 0 !important;
+    padding: 6mm 5mm !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+
   /* 단어 카드와 문제 분할 방지 */
   .studio-word-card,
   .studio-wb-qitem,

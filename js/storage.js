@@ -2109,9 +2109,15 @@ class StorageManager {
     }
 
     getSeriesCompletedUnitsCount(seriesId) {
-        if (!seriesId || !window.NATIVE_UNITS_DATA) return 0;
+        if (!seriesId) return 0;
         const completed = this.getNativeCompletedUnits();
-        const seriesUnits = window.NATIVE_UNITS_DATA.filter(u => u.seriesId === seriesId);
+        const allUnits = [
+            ...(window.NATIVE_YT_UNITS_DATA || []),
+            ...(window.NATIVE_MEDIA_UNITS_DATA || []),
+            ...(window.NATIVE_SCENE_UNITS_DATA || []),
+            ...(window.NATIVE_UNITS_DATA || [])
+        ];
+        const seriesUnits = allUnits.filter(u => u.seriesId === seriesId);
         return seriesUnits.filter(u => completed.includes(u.unitId)).length;
     }
 
@@ -4363,11 +4369,21 @@ class StorageManager {
      * 원어민 표현 8대 시리즈 플래너 배정
      */
     registerNativeSeries(seriesId, startDateStr = null, pace = 'daily', startUnitIndex = 0) {
-        const catalog = window.NATIVE_SERIES_CATALOG || [];
+        const catalog = [
+            ...(window.NATIVE_YT_SERIES_CATALOG || []),
+            ...(window.NATIVE_MEDIA_SERIES_CATALOG || []),
+            ...(window.NATIVE_SCENE_SERIES_CATALOG || []),
+            ...(window.NATIVE_SERIES_CATALOG || [])
+        ];
         const series = catalog.find(s => s.id === seriesId);
         if (!series) return { success: false, addedUnits: 0, seriesName: '', startDate: '', endDate: '' };
 
-        const allUnits = (window.NATIVE_UNITS_DATA || window.NATIVE_ALL_UNITS || []).filter(u => u.seriesId === seriesId);
+        const allUnits = [
+            ...(window.NATIVE_YT_UNITS_DATA || []),
+            ...(window.NATIVE_MEDIA_UNITS_DATA || []),
+            ...(window.NATIVE_SCENE_UNITS_DATA || []),
+            ...(window.NATIVE_UNITS_DATA || window.NATIVE_ALL_UNITS || [])
+        ].filter(u => u.seriesId === seriesId);
         const targetUnits = allUnits.slice(Math.max(0, startUnitIndex));
         if (targetUnits.length === 0) return { success: false, addedUnits: 0, seriesName: '', startDate: '', endDate: '' };
 

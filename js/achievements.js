@@ -206,6 +206,11 @@ class AchievementsEngine {
                             <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">획득 업적 뱃지</div>
                             <div class="font-mono font-black text-lg text-amber-600 mt-0.5">🏅 ${badgesCount} / ${totalBadges}</div>
                         </div>
+                        <button type="button" onclick="window.studyReportEngine && window.studyReportEngine.open('weekly')" 
+                            class="px-4 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-serif font-bold shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+                            <span>📊 주간·월간 A4 리포트</span>
+                        </button>
                         <button type="button" onclick="window.achievements.openModal()" 
                             class="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-serif font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer group active:scale-95">
                             <i data-lucide="trophy" class="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform"></i>
