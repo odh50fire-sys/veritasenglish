@@ -1,23 +1,20 @@
 /**
- * Veritas English - 원어민 실전 스피킹 & 미디어 표현 Lab 엔진 (v5.0)
- * 4대 트랙 체제:
- *   1) youtube : YouTube 100% 공식 영상 타임스탬프 스피킹 Lab (Option B, 5시리즈 · 20단원 · 80표현)
+ * Veritas English - 원어민 실전 스피킹 & 미디어 표현 Lab 엔진 (v5.1)
+ * 3대 트랙 체제:
+ *   1) youtube : YouTube 100% 공식 영상 타임스탬프 스피킹 Lab (5시리즈 · 20단원 · 80표현)
  *   2) media   : 신규 8대 실전 미디어 스피킹 시리즈 (8시리즈 × 20단원 = 160단원 · 640표현)
- *   3) scene   : 5대 작품별 회차/장면 정주행 (인턴 20 · HSMTMTS S1 50 · 프렌즈 60 · 주토피아 20 · 인사이드 아웃 1 20 = 170장면 · 680표현)
- *   4) classic : 기존 구버전 8대 시리즈 (80단원 · 320표현 — 원본 100% 보존)
+ *   3) classic : 기존 구버전 8대 시리즈 (80단원 · 320표현 — 원본 100% 보존)
  */
 
 class NativeExpressionsEngine {
     constructor() {
-        this.activeTrack = 'youtube'; // 'youtube' | 'media' | 'scene' | 'classic'
+        this.activeTrack = 'youtube'; // 'youtube' | 'media' | 'classic'
         this.activeSeriesByTrack = {
             youtube: 'yt-friends',
             media: 'media-cinema',
-            scene: 'scene-intern',
             classic: 'series-daily'
         };
         this.activeSeriesId = 'yt-friends';
-        this.activeEpisodeFilter = 'ALL'; // Track B 대량 장면(HSMTMTS E01~E10 / Friends S01~S10) 필터
 
         this.currentCategory = 'all';
         this.searchQuery = '';
@@ -77,26 +74,23 @@ class NativeExpressionsEngine {
     }
 
     // ------------------------------------------------------------------------
-    // 데이터 접근 통합 헬퍼 (4대 트랙 통합)
+    // 데이터 접근 통합 헬퍼 (3대 트랙 통합)
     // ------------------------------------------------------------------------
     getTrackCatalog(track = this.activeTrack) {
         if (track === 'youtube') return window.NATIVE_YT_SERIES_CATALOG || [];
         if (track === 'media') return window.NATIVE_MEDIA_SERIES_CATALOG || [];
-        if (track === 'scene') return window.NATIVE_SCENE_SERIES_CATALOG || [];
         return window.NATIVE_SERIES_CATALOG || [];
     }
 
     getTrackUnits(track = this.activeTrack) {
         if (track === 'youtube') return window.NATIVE_YT_UNITS_DATA || [];
         if (track === 'media') return window.NATIVE_MEDIA_UNITS_DATA || [];
-        if (track === 'scene') return window.NATIVE_SCENE_UNITS_DATA || [];
         return window.NATIVE_UNITS_DATA || [];
     }
 
     getTrackExpressions(track = this.activeTrack) {
         if (track === 'youtube') return window.NATIVE_YT_EXPRESSIONS_BANK || [];
         if (track === 'media') return window.NATIVE_MEDIA_EXPRESSIONS_BANK || [];
-        if (track === 'scene') return window.NATIVE_SCENE_EXPRESSIONS_BANK || [];
         return window.NATIVE_EXPRESSIONS_MASTER_BANK || [];
     }
 
@@ -104,7 +98,6 @@ class NativeExpressionsEngine {
         return [
             ...(window.NATIVE_YT_SERIES_CATALOG || []),
             ...(window.NATIVE_MEDIA_SERIES_CATALOG || []),
-            ...(window.NATIVE_SCENE_SERIES_CATALOG || []),
             ...(window.NATIVE_SERIES_CATALOG || [])
         ];
     }
@@ -113,7 +106,6 @@ class NativeExpressionsEngine {
         return [
             ...(window.NATIVE_YT_UNITS_DATA || []),
             ...(window.NATIVE_MEDIA_UNITS_DATA || []),
-            ...(window.NATIVE_SCENE_UNITS_DATA || []),
             ...(window.NATIVE_UNITS_DATA || [])
         ];
     }
@@ -122,14 +114,13 @@ class NativeExpressionsEngine {
         return [
             ...(window.NATIVE_YT_EXPRESSIONS_BANK || []),
             ...(window.NATIVE_MEDIA_EXPRESSIONS_BANK || []),
-            ...(window.NATIVE_SCENE_EXPRESSIONS_BANK || []),
             ...(window.NATIVE_EXPRESSIONS_MASTER_BANK || [])
         ];
     }
 
     isSpeakingUnit(unit) {
         if (!unit) return false;
-        return unit.track === 'youtube' || unit.track === 'media' || unit.track === 'scene';
+        return unit.track === 'youtube' || unit.track === 'media';
     }
 
     // ------------------------------------------------------------------------
@@ -181,14 +172,13 @@ class NativeExpressionsEngine {
     // 트랙 · 시리즈 · 필터 전환
     // ------------------------------------------------------------------------
     setTrack(trackName) {
-        const valid = ['youtube', 'media', 'scene', 'classic'];
+        const valid = ['youtube', 'media', 'classic'];
         this.activeTrack = valid.includes(trackName) ? trackName : 'youtube';
         const catalog = this.getTrackCatalog(this.activeTrack);
         const savedSeries = this.activeSeriesByTrack[this.activeTrack];
         this.activeSeriesId = catalog.some(s => s.id === savedSeries)
             ? savedSeries
             : (catalog[0] ? catalog[0].id : '');
-        this.activeEpisodeFilter = 'ALL';
 
         this.updateTrackSwitcherUI();
         this.renderSeriesDeck();
@@ -212,7 +202,6 @@ class NativeExpressionsEngine {
         const trackHeaders = {
             youtube: ['▶️ YouTube 100% 공식 영상 타임스탬프 스피킹 Lab (5시리즈 · 20공식클립)', '실제 공식 영상 직재생 & 타임스탬프 반복'],
             media: ['🎬 실전 미디어 테마별 스피킹 체계 (8대 시리즈 × 20단원 = 160단원 · 640표현)', '영상·자막·4종 회화 스피킹 스튜디오'],
-            scene: ['🎞️ 5대 대표 작품 회차/장면 정주행 (총 170장면 · 680표현)', '에피소드·장면 순서 정주행'],
             classic: ['📚 클래식 원어민 Lab — 기존 구버전 8대 시리즈 (총 80단원 · 320표현)', '구버전 원본 100% 보존']
         };
         const [hText, bText] = trackHeaders[this.activeTrack] || trackHeaders.youtube;
@@ -224,15 +213,9 @@ class NativeExpressionsEngine {
         if (!seriesId) return;
         this.activeSeriesId = seriesId;
         this.activeSeriesByTrack[this.activeTrack] = seriesId;
-        this.activeEpisodeFilter = 'ALL';
         this.renderSeriesDeck();
         this.renderUnitsGrid();
         this.renderExpressionList();
-    }
-
-    setEpisodeFilter(epGroup) {
-        this.activeEpisodeFilter = epGroup || 'ALL';
-        this.renderUnitsGrid();
     }
 
     getActiveDailyDate() {
@@ -321,7 +304,7 @@ class NativeExpressionsEngine {
             totalCompletedAll += completedCount;
             const pct = totalUnits > 0 ? Math.round((completedCount / totalUnits) * 100) : 0;
             const isActive = (series.id === this.activeSeriesId);
-            const unitUnitLabel = this.activeTrack === 'scene' ? '장면' : '단원';
+            const unitUnitLabel = '단원';
 
             return `
                 <div onclick="window.nativeExpressionsEngine.selectSeries('${series.id}')"
@@ -376,17 +359,15 @@ class NativeExpressionsEngine {
         if (progressEl) {
             const totalUnitsCount = units.length || 1;
             const overallPct = Math.round((totalCompletedAll / totalUnitsCount) * 100);
-            const label = this.activeTrack === 'scene' ? '장면' : '단원';
-            progressEl.innerHTML = `현재 트랙 총 ${totalUnitsCount}개 ${label} 중 <strong class="text-blue-900">${totalCompletedAll}개</strong> 완독 (${overallPct}%)`;
+            progressEl.innerHTML = `현재 트랙 총 ${totalUnitsCount}개 단원 중 <strong class="text-blue-900">${totalCompletedAll}개</strong> 완독 (${overallPct}%)`;
         }
     }
 
     // ------------------------------------------------------------------------
-    // 2. 선택된 시리즈의 단원 / 장면 카드 그리드 렌더링 (에피소드·시즌 빠른 필터 포함)
+    // 2. 선택된 시리즈의 단원 카드 그리드 렌더링
     // ------------------------------------------------------------------------
     renderUnitsGrid() {
         const container = document.getElementById('native-series-units-grid');
-        const epFilterBar = document.getElementById('native-episode-filter-bar');
         if (!container) return;
 
         const catalog = this.getTrackCatalog(this.activeTrack);
@@ -408,45 +389,10 @@ class NativeExpressionsEngine {
             const completed = window.storage && window.storage.getSeriesCompletedUnitsCount
                 ? window.storage.getSeriesCompletedUnitsCount(activeSeries.id)
                 : 0;
-            const unitWord = this.activeTrack === 'scene' ? '장면' : '단원';
-            progressBadgeEl.innerHTML = `<span class="text-slate-500">진도:</span> <strong class="text-blue-900">${completed}</strong> / ${seriesUnits.length} ${unitWord} 완독`;
+            progressBadgeEl.innerHTML = `<span class="text-slate-500">진도:</span> <strong class="text-blue-900">${completed}</strong> / ${seriesUnits.length} 단원 완독`;
         }
 
-        // 에피소드 / 시즌 빠른 필터 바 (HSMTMTS S1 E01~E10 · Friends S01~S10)
-        const groups = (activeSeries && Array.isArray(activeSeries.episodeGroups) && activeSeries.episodeGroups.length > 0)
-            ? activeSeries.episodeGroups
-            : [];
-
-        if (epFilterBar) {
-            if (groups.length > 0) {
-                epFilterBar.classList.remove('hidden');
-                const filterTitle = activeSeries.filterLabel || '회차';
-                epFilterBar.innerHTML = `
-                    <span class="text-[11px] font-serif font-bold text-slate-600 mr-1">🎞️ ${filterTitle} 빠른 이동:</span>
-                    <button type="button" onclick="window.nativeExpressionsEngine.setEpisodeFilter('ALL')"
-                        class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer ${this.activeEpisodeFilter === 'ALL' ? 'bg-slate-900 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}">
-                        전체 (${seriesUnits.length})
-                    </button>
-                    ${groups.map(g => {
-                        const cnt = seriesUnits.filter(u => u.episodeGroup === g).length;
-                        const active = this.activeEpisodeFilter === g;
-                        return `
-                            <button type="button" onclick="window.nativeExpressionsEngine.setEpisodeFilter('${g}')"
-                                class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer ${active ? 'bg-blue-900 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-700 hover:bg-blue-50'}">
-                                ${g} (${cnt})
-                            </button>
-                        `;
-                    }).join('')}
-                `;
-            } else {
-                epFilterBar.classList.add('hidden');
-                epFilterBar.innerHTML = '';
-            }
-        }
-
-        const visibleUnits = (this.activeEpisodeFilter !== 'ALL' && groups.length > 0)
-            ? seriesUnits.filter(u => u.episodeGroup === this.activeEpisodeFilter)
-            : seriesUnits;
+        const visibleUnits = seriesUnits;
 
         if (visibleUnits.length === 0) {
             container.innerHTML = `

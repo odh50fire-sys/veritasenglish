@@ -1648,8 +1648,8 @@
                     </div>
                 </div>
 
-                <!-- 4대 트랙 전환 스위처 (신규 YouTube 공식 · 미디어 8대 · 작품별 정주행 5대 · 기존 클래식 구버전 보존) -->
-                <div id="native-track-switcher" class="grid grid-cols-2 lg:grid-cols-4 gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
+                <!-- 3대 트랙 전환 스위처 (YouTube 100% 공식 영상 · 미디어 테마 8대 · 기존 클래식 구버전 보존) -->
+                <div id="native-track-switcher" class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
                     <button type="button" data-native-track="youtube" onclick="window.nativeExpressionsEngine.setTrack('youtube')"
                         class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-slate-900 text-white shadow-sm">
                         <div class="text-xs font-serif font-black flex items-center gap-1.5"><span>▶️</span><span>YouTube 100% 공식 영상</span></div>
@@ -1659,11 +1659,6 @@
                         class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80">
                         <div class="text-xs font-serif font-black flex items-center gap-1.5"><span>🎬</span><span>미디어 테마 스피킹</span></div>
                         <div class="text-[10px] opacity-75 font-mono mt-0.5">8시리즈 × 20단원 • 640표현</div>
-                    </button>
-                    <button type="button" data-native-track="scene" onclick="window.nativeExpressionsEngine.setTrack('scene')"
-                        class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80">
-                        <div class="text-xs font-serif font-black flex items-center gap-1.5"><span>🎞️</span><span>작품별 장면 정주행</span></div>
-                        <div class="text-[10px] opacity-75 font-mono mt-0.5">5대 작품 • 170장면 • 680표현</div>
                     </button>
                     <button type="button" data-native-track="classic" onclick="window.nativeExpressionsEngine.setTrack('classic')"
                         class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80">
@@ -1726,12 +1721,7 @@
                         </div>
                     </div>
 
-                    <!-- 에피소드 / 시즌 빠른 필터 바 (HSMTMTS 시즌 1 · 프렌즈 등 대량 장면 시리즈 전용) -->
-                    <div id="native-episode-filter-bar" class="hidden flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-200/70">
-                        <!-- JS 동적 주입 -->
-                    </div>
-
-                    <!-- 단원/장면 카드 그리드 -->
+                    <!-- 단원 카드 그리드 -->
                     <div id="native-series-units-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
                         <!-- JS 주입 -->
                     </div>
@@ -4657,7 +4647,6 @@
     <script src="data/native_expressions_series_data.js?v=20261127_accurate_examples_v1"></script>
     <script src="data/native_youtube_verified_data.js?v=20261206_v5"></script>
     <script src="data/native_media_speaking_data.js?v=20261206_v5"></script>
-    <script src="data/native_scene_series_data.js?v=20261206_v5"></script>
     <script src="data/reading_passages.js?v=20261121_lemmatize"></script>
     <script src="data/curated_vocabulary.js?v=20261120_h400"></script>
     <script src="data/veritas_original_collections.js"></script>
@@ -4684,14 +4673,14 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <script src="js/cloud_sync.js"></script>
 
-    <script src="js/storage.js?v=20261206_v6"></script>
+    <script src="js/storage.js?v=20261206_v8"></script>
     <script src="js/custom_voca_ai.js"></script>
     <script src="js/ocr.js"></script>
     <script src="js/flashcards.js?v=20261206_v6"></script>
     <script src="js/quiz.js?v=20261129_isolation_v2"></script>
     <script src="js/review.js?v=20261127_heatmap_sync_v2"></script>
     <script src="js/planner.js?v=20261129_isolation_v2"></script>
-    <script src="js/expressions.js?v=20261206_v7"></script>
+    <script src="js/expressions.js?v=20261206_v8"></script>
     <script src="js/dictionary.js"></script>
     <script src="js/reading.js?v=20261129_isolation_v2"></script>
     <script src="js/level_test.js?v=20261126_v401"></script>

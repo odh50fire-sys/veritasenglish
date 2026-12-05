@@ -2114,7 +2114,6 @@ class StorageManager {
         const allUnits = [
             ...(window.NATIVE_YT_UNITS_DATA || []),
             ...(window.NATIVE_MEDIA_UNITS_DATA || []),
-            ...(window.NATIVE_SCENE_UNITS_DATA || []),
             ...(window.NATIVE_UNITS_DATA || [])
         ];
         const seriesUnits = allUnits.filter(u => u.seriesId === seriesId);
@@ -4372,7 +4371,6 @@ class StorageManager {
         const catalog = [
             ...(window.NATIVE_YT_SERIES_CATALOG || []),
             ...(window.NATIVE_MEDIA_SERIES_CATALOG || []),
-            ...(window.NATIVE_SCENE_SERIES_CATALOG || []),
             ...(window.NATIVE_SERIES_CATALOG || [])
         ];
         const series = catalog.find(s => s.id === seriesId);
@@ -4381,7 +4379,6 @@ class StorageManager {
         const allUnits = [
             ...(window.NATIVE_YT_UNITS_DATA || []),
             ...(window.NATIVE_MEDIA_UNITS_DATA || []),
-            ...(window.NATIVE_SCENE_UNITS_DATA || []),
             ...(window.NATIVE_UNITS_DATA || window.NATIVE_ALL_UNITS || [])
         ].filter(u => u.seriesId === seriesId);
         const targetUnits = allUnits.slice(Math.max(0, startUnitIndex));
