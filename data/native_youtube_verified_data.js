@@ -14,7 +14,7 @@
     "titleKo": "프렌즈 공식 클립 베스트",
     "titleEn": "Friends Official Clips (TBS)",
     "desc": "TBS 공식 프렌즈 명장면 영상의 정확한 대사 구간을 반복 재생하며 원어민 티키타카를 체화합니다.",
-    "badge": "100% 공식 영상",
+    "badge": "리얼 토크 비디오",
     "icon": "📺",
     "levelRange": "Level 3 ~ 6",
     "accent": "en-US",

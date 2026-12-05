@@ -200,7 +200,7 @@ class NativeExpressionsEngine {
         const headingEl = document.getElementById('series-deck-heading');
         const badgeEl = document.getElementById('series-deck-mode-badge');
         const trackHeaders = {
-            youtube: ['▶️ YouTube 100% 공식 영상 타임스탬프 스피킹 Lab (5시리즈 · 20공식클립)', '실제 공식 영상 직재생 & 타임스탬프 반복'],
+            youtube: ['▶️ 리얼 토크 비디오 시리즈 (Real Talk Video Series · 5시리즈 · 20실전클립)', '실제 원어민 영상 직재생 & 타임스탬프 반복'],
             media: ['🎬 실전 미디어 테마별 스피킹 체계 (8대 시리즈 × 20단원 = 160단원 · 640표현)', '영상·자막·4종 회화 스피킹 스튜디오'],
             classic: ['📚 클래식 원어민 Lab — 기존 구버전 8대 시리즈 (총 80단원 · 320표현)', '구버전 원본 100% 보존']
         };
@@ -433,7 +433,7 @@ class NativeExpressionsEngine {
                                 <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200">
                                     Lv.${unit.recommendedLevel || 3}
                                 </span>
-                                ${hasOfficialYt ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200">▶️ 공식 영상</span>` : ''}
+                                ${hasOfficialYt ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200">▶️ 리얼 비디오</span>` : ''}
                             </div>
                             ${
                                 isDone
@@ -1076,13 +1076,16 @@ class NativeExpressionsEngine {
             .replace(/ -ing/gi, '')
             .replace(/someone's/gi, '')
             .replace(/someone/gi, '')
+            .replace(/\s+/g, ' ')
             .trim();
 
         const safeSentence = this.escapeHtml(sentence);
         if (!cleanPhrase) return safeSentence;
 
-        // 문장 내에서 핵심 표현(또는 핵심 2단어 이상)을 대소문자 무시하고 찾아 파란색 클릭형 버튼으로 강조!
-        const escapedRegex = cleanPhrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const safePhrase = this.escapeHtml(cleanPhrase);
+
+        // 문장 내에서 핵심 표현(아포스트로피 포함)을 대소문자 무시하고 찾아 파란색 클릭형 버튼으로 강조!
+        const escapedRegex = safePhrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const re = new RegExp(`(${escapedRegex})`, 'gi');
         const repeatCall = `window.nativeExpressionsEngine.replayBlueExpression('${exprId}', '${this.escapeJsArg(cleanPhrase)}', '${this.escapeJsArg(sentence)}')`;
 
@@ -1090,11 +1093,12 @@ class NativeExpressionsEngine {
             return safeSentence.replace(re, `<button type="button" onclick="${repeatCall}" class="inline px-1.5 py-0.5 mx-0.5 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-700 font-black border-b-2 border-blue-500 transition-colors cursor-pointer" title="클릭하면 이 표현을 한 번 더 들을 수 있습니다">🔊 $1</button>`);
         }
 
-        // 형태 변화(과거형·복수형 등)로 완전 일치하지 않을 경우 첫 핵심 단어를 찾아 파란색 강조
-        const words = cleanPhrase.split(/\s+/).filter(w => w.length >= 3);
+        // 형태 변화(과거형·복수형·인칭 변화 등)로 완전 일치하지 않을 경우 첫 핵심 단어를 찾아 파란색 강조
+        const words = cleanPhrase.split(/\s+/).filter(w => w.replace(/[^a-z]/gi, '').length >= 3);
         if (words.length > 0) {
-            const stem = words[0].slice(0, Math.max(3, words[0].length - 1)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const stemRe = new RegExp(`(\\b${stem}[a-z']*)`, 'i');
+            const safeWord = this.escapeHtml(words[0]);
+            const stem = safeWord.slice(0, Math.max(3, safeWord.length - 1)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const stemRe = new RegExp(`(\\b${stem}[a-z&#0-9;]*)`, 'i');
             if (stemRe.test(safeSentence)) {
                 return safeSentence.replace(stemRe, `<button type="button" onclick="${repeatCall}" class="inline px-1.5 py-0.5 mx-0.5 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-700 font-black border-b-2 border-blue-500 transition-colors cursor-pointer" title="클릭하면 이 표현을 한 번 더 들을 수 있습니다">🔊 $1</button>`);
             }
