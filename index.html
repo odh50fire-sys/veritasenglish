@@ -3,6 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F172A">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon-veritas.svg">
+    <link rel="apple-touch-icon" href="assets/icon-veritas.svg">
     <title>Veritas English | 영재 아카데믹 스마트 영어 학습 플랫폼</title>
     
     <!-- Tailwind CSS CDN -->
@@ -67,37 +73,37 @@
                     </div>
                 </div>
 
-                <!-- 메인 네비게이션 탭 (시인성 강화 text-sm) -->
-                <nav class="hidden md:flex items-center space-x-0.5 lg:space-x-1 xl:space-x-1.5 flex-nowrap overflow-x-auto no-scrollbar shrink min-w-0">
-                    <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="ocr">
-                        <span class="flex items-center gap-1.5"><i data-lucide="camera" class="w-4 h-4 text-blue-800 shrink-0"></i> 단어장 등록</span>
+                <!-- 메인 네비게이션 탭 (1280px 이하 반응형 클리핑 방지) -->
+                <nav class="hidden md:flex items-center space-x-0.5 xl:space-x-1 flex-nowrap overflow-x-auto no-scrollbar shrink min-w-0">
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="ocr">
+                        <span class="flex items-center gap-1"><i data-lucide="camera" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-blue-800 shrink-0"></i> 단어장 등록</span>
                     </button>
-                    <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="flashcards">
-                        <span class="flex items-center gap-1.5"><i data-lucide="layers" class="w-4 h-4 shrink-0"></i> 플래시카드</span>
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="flashcards">
+                        <span class="flex items-center gap-1"><i data-lucide="layers" class="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0"></i> 플래시카드</span>
                     </button>
-                    <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="quiz">
-                        <span class="flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4 shrink-0"></i> 스마트 퀴즈</span>
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="quiz">
+                        <span class="flex items-center gap-1"><i data-lucide="award" class="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0"></i> 스마트 퀴즈</span>
                     </button>
-                    <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="review">
-                        <span class="flex items-center gap-1.5"><i data-lucide="repeat" class="w-4 h-4 text-emerald-700 shrink-0"></i> 망각곡선 복습</span>
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="review">
+                        <span class="flex items-center gap-1"><i data-lucide="repeat" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-emerald-700 shrink-0"></i> 망각곡선 복습</span>
                     </button>
-                    <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="grammar">
-                        <span class="flex items-center gap-1.5"><i data-lucide="sparkle" class="w-4 h-4 text-emerald-600 shrink-0"></i> 문법 클리닉</span>
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="grammar">
+                        <span class="flex items-center gap-1"><i data-lucide="sparkle" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-emerald-600 shrink-0"></i> 문법 클리닉</span>
                     </button>
-                    <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="reading">
-                        <span class="flex items-center gap-1.5"><i data-lucide="graduation-cap" class="w-4 h-4 text-indigo-700 shrink-0"></i> 내신 대비</span>
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="reading">
+                        <span class="flex items-center gap-1"><i data-lucide="graduation-cap" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-indigo-700 shrink-0"></i> 내신 대비</span>
                     </button>
-                    <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="ebook">
-                        <span class="flex items-center gap-1.5"><i data-lucide="book-marked" class="w-4 h-4 text-amber-600 shrink-0"></i> e-Book 도서관</span>
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="ebook">
+                        <span class="flex items-center gap-1"><i data-lucide="book-marked" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-amber-600 shrink-0"></i> e-Book 도서관</span>
                     </button>
-                    <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="expressions">
-                        <span class="flex items-center gap-1.5"><i data-lucide="sparkles" class="w-4 h-4 text-amber-600 shrink-0"></i> 원어민 표현</span>
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="expressions">
+                        <span class="flex items-center gap-1"><i data-lucide="sparkles" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-amber-600 shrink-0"></i> 원어민 표현</span>
                     </button>
-                    <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="dictionary">
-                        <span class="flex items-center gap-1.5"><i data-lucide="book-open-check" class="w-4 h-4 text-blue-800 shrink-0"></i> 단어 사전</span>
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="dictionary">
+                        <span class="flex items-center gap-1"><i data-lucide="book-open-check" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-blue-800 shrink-0"></i> 단어 사전</span>
                     </button>
-                    <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="planner">
-                        <span class="flex items-center gap-1.5"><i data-lucide="calendar" class="w-4 h-4 shrink-0"></i> 학습 플래너</span>
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="planner">
+                        <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0"></i> 학습 플래너</span>
                     </button>
                 </nav>
 
@@ -1149,6 +1155,17 @@
              ------------------------------------------------------------------ -->
         <section id="tab-quiz" class="tab-content hidden space-y-6">
             <div class="max-w-3xl mx-auto space-y-6">
+                <!-- 1분 스피킹 & 어휘 시즌 챌린지 진입 배너 -->
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex flex-wrap items-center justify-between gap-3 border border-indigo-800/60 shadow-sm">
+                    <div>
+                        <div class="text-[10px] font-mono text-amber-300 font-bold">WEEKLY SEASON SPRINT</div>
+                        <div class="font-serif font-black text-sm sm:text-base">⚔️ 1분 스피킹 &amp; 어휘 타임어택 시즌 챌린지</div>
+                    </div>
+                    <button type="button" onclick="window.seasonSprintEngine && window.seasonSprintEngine.open()"
+                        class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-serif font-black cursor-pointer shadow-xs">
+                        ⚡ 60초 도전하기 →
+                    </button>
+                </div>
                 
                 <!-- 퀴즈 출제 범위 (요구사항 8) & 4가지 모드 선택 탭 -->
                 <div class="space-y-3">
@@ -1648,8 +1665,8 @@
                     </div>
                 </div>
 
-                <!-- 3대 트랙 전환 스위처 (리얼 토크 비디오 시리즈 · 미디어 테마 8대 · 기존 클래식 구버전 보존) -->
-                <div id="native-track-switcher" class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
+                <!-- 4대 트랙 전환 스위처 (리얼 토크 비디오 · 미디어 테마 8대 · AI 롤플레이 40종 · 클래식 구버전 보존) -->
+                <div id="native-track-switcher" class="grid grid-cols-2 lg:grid-cols-4 gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
                     <button type="button" data-native-track="youtube" onclick="window.nativeExpressionsEngine.setTrack('youtube')"
                         class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-slate-900 text-white shadow-sm">
                         <div class="text-xs font-serif font-black flex items-center gap-1.5"><span>▶️</span><span>리얼 토크 비디오 시리즈</span></div>
@@ -1658,7 +1675,12 @@
                     <button type="button" data-native-track="media" onclick="window.nativeExpressionsEngine.setTrack('media')"
                         class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80">
                         <div class="text-xs font-serif font-black flex items-center gap-1.5"><span>🎬</span><span>미디어 테마 스피킹</span></div>
-                        <div class="text-[10px] opacity-75 font-mono mt-0.5">8시리즈 × 20단원 • 640표현</div>
+                        <div class="text-[10px] opacity-75 font-mono mt-0.5">8시리즈 × 20단원 • 640고유표현</div>
+                    </button>
+                    <button type="button" data-native-track="roleplay" onclick="window.nativeExpressionsEngine.setTrack('roleplay')"
+                        class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs font-serif font-black flex items-center gap-1.5"><span>🎭</span><span>AI 상황별 롤플레이</span></div>
+                        <div class="text-[10px] opacity-75 font-mono mt-0.5">40종 실전 티키타카 시뮬레이터</div>
                     </button>
                     <button type="button" data-native-track="classic" onclick="window.nativeExpressionsEngine.setTrack('classic')"
                         class="px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80">
@@ -1666,6 +1688,9 @@
                         <div class="text-[10px] opacity-75 font-mono mt-0.5">기존 8시리즈 • 80단원 원본 보존</div>
                     </button>
                 </div>
+
+                <!-- AI 롤플레이 40종 컨테이너 -->
+                <div id="ai-roleplay-catalog-container" class="hidden my-6"></div>
 
                 <!-- 오늘의 원어민 데일리 미션 (실전 콜로케이션 1개 + 핵심 구동사/슬랭 1개) -->
                 <div id="daily-missions-section" class="mb-6">
@@ -1929,7 +1954,11 @@
                         </p>
                     </div>
 
-                    <div class="flex items-center gap-2 self-start sm:self-auto">
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                        <button type="button" onclick="window.confusableWordsStudio && window.confusableWordsStudio.open()"
+                            class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-serif font-bold cursor-pointer shadow-2xs">
+                            ⚖️ 혼동 어휘·유의어 60쌍 비교
+                        </button>
                         <span class="text-xs font-mono px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold flex items-center gap-1.5">
                             <i data-lucide="database" class="w-4 h-4 text-blue-900"></i>
                             검색 결과: <strong id="dict-result-count" class="text-blue-900 font-black">0</strong>개
@@ -2045,6 +2074,14 @@
                     class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-serif font-semibold text-xs border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer">
                     <i data-lucide="clipboard-check" class="w-4 h-4 text-emerald-700"></i>
                     <span>📝 실전 모의고사 & A4 인쇄</span>
+                </button>
+                <button id="btn-subtab-reading-writing" type="button" onclick="window.app.switchReadingSubTab('writing')" 
+                    class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-serif font-semibold text-xs border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer">
+                    <span>🏛️ 서술형 영작 클리닉 (80선)</span>
+                </button>
+                <button id="btn-subtab-reading-news" type="button" onclick="window.app.switchReadingSubTab('news')" 
+                    class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-serif font-semibold text-xs border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer">
+                    <span>📺 베리타스 뉴스·신문실 (40편)</span>
                 </button>
             </div>
 
@@ -2586,6 +2623,16 @@
                     </div>
                 </div>
             </div>
+            </div>
+        
+            <!-- 서브뷰 4: 내신·수능 서술형 영작 & 1:1 문장 클리닉 -->
+            <div id="subview-reading-writing" class="hidden space-y-6">
+                <div id="writing-clinic-studio-container"></div>
+            </div>
+
+            <!-- 서브뷰 5: 자체 제작 영어 뉴스 방송 & 영자 신문실 -->
+            <div id="subview-reading-news" class="hidden space-y-6">
+                <div id="news-studio-catalog-container"></div>
             </div>
         </section>
 
@@ -4666,6 +4713,15 @@
     <script src="js/tts.js?v=20261206_v6"></script>
     <script src="js/speech_shadowing.js?v=20261206_v6"></script>
     <script src="js/study_report.js?v=20261206_v6"></script>
+    <script src="data/english_news_archive.js?v=20261208_v1"></script>
+    <script src="data/confusable_words_data.js?v=20261208_v1"></script>
+    <script src="data/writing_clinic_prompts.js?v=20261208_v1"></script>
+    <script src="data/ai_roleplay_scenarios.js?v=20261208_v1"></script>
+    <script src="js/news_studio.js?v=20261208_v1"></script>
+    <script src="js/confusable_words.js?v=20261208_v1"></script>
+    <script src="js/season_sprint.js?v=20261208_v1"></script>
+    <script src="js/writing_clinic_studio.js?v=20261208_v1"></script>
+    <script src="js/ai_roleplay.js?v=20261208_v1"></script>
     <script src="js/context_sentence_helper.js"></script>
     
     <!-- 구글 Firebase Realtime Database SDK (기기간 무과금 실시간 동기화) -->
@@ -5713,5 +5769,13 @@
             </div>
         </div>
     </div>
+
+    <script>
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('./sw.js').catch(function () {});
+            });
+        }
+    </script>
 </body>
 </html>

@@ -1,0 +1,20 @@
+{
+  "name": "Veritas English | 영재 아카데믹 스마트 영어 학습",
+  "short_name": "Veritas Eng",
+  "description": "어휘·문법·독해·서술형 영작·뉴스·AI 롤플레이·원어민 섀도잉을 한곳에서 마스터하는 스마트 영어 학습 플랫폼",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F172A",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./assets/icon-veritas.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

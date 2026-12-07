@@ -30,6 +30,50 @@ class NativeExpressionsEngine {
         // 즐겨찾기 북마크 초기화
         this.bookmarks = [];
         this.reloadBookmarks();
+
+        // 키보드(←/→) 및 모바일 좌우 스와이프 제스처 바인딩
+        this.bindStudioNavigationEvents();
+    }
+
+    bindStudioNavigationEvents() {
+        window.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('modal-expression-studio');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if (!this.currentUnit || !this.isSpeakingUnit(this.currentUnit)) return;
+            if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                this.nextStudioStep();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                this.prevStudioStep();
+            }
+        });
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+        document.addEventListener('touchstart', (e) => {
+            const modal = document.getElementById('modal-expression-studio');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if (e.touches && e.touches.length === 1) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+            const modal = document.getElementById('modal-expression-studio');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if (!this.currentUnit || !this.isSpeakingUnit(this.currentUnit)) return;
+            if (!e.changedTouches || e.changedTouches.length !== 1) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                if (dx < 0) this.nextStudioStep();
+                else this.prevStudioStep();
+            }
+        }, { passive: true });
     }
 
     createFreshStudioState() {
@@ -172,8 +216,29 @@ class NativeExpressionsEngine {
     // 트랙 · 시리즈 · 필터 전환
     // ------------------------------------------------------------------------
     setTrack(trackName) {
-        const valid = ['youtube', 'media', 'classic'];
+        const valid = ['youtube', 'media', 'roleplay', 'classic'];
         this.activeTrack = valid.includes(trackName) ? trackName : 'youtube';
+
+        const roleplayBox = document.getElementById('ai-roleplay-catalog-container');
+        const deckEl = document.getElementById('native-series-deck')?.parentElement;
+        const unitsSec = document.getElementById('native-series-units-section');
+
+        if (this.activeTrack === 'roleplay') {
+            this.updateTrackSwitcherUI();
+            if (roleplayBox) {
+                roleplayBox.classList.remove('hidden');
+                if (window.aiRoleplayEngine) window.aiRoleplayEngine.renderCatalog();
+            }
+            if (deckEl) deckEl.classList.add('hidden');
+            if (unitsSec) unitsSec.classList.add('hidden');
+            if (window.lucide) window.lucide.createIcons();
+            return;
+        }
+
+        if (roleplayBox) roleplayBox.classList.add('hidden');
+        if (deckEl) deckEl.classList.remove('hidden');
+        if (unitsSec) unitsSec.classList.remove('hidden');
+
         const catalog = this.getTrackCatalog(this.activeTrack);
         const savedSeries = this.activeSeriesByTrack[this.activeTrack];
         this.activeSeriesId = catalog.some(s => s.id === savedSeries)

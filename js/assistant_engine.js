@@ -198,22 +198,50 @@ class AssistantEngine {
         }
     }
 
+    computeDailyProgressRing() {
+        const storage = window.storage;
+        if (!storage) return { done: 0, total: 0, pct: 0 };
+        const todayStr = storage.getTodayDateString ? storage.getTodayDateString() : new Date().toISOString().slice(0, 10);
+        let total = 0;
+        let done = 0;
+
+        // 1. 오늘 단어장 과제
+        const groups = typeof storage.getTodayWordGroups === 'function' ? storage.getTodayWordGroups() : [];
+        groups.forEach(g => {
+            total += 1;
+            const words = Array.isArray(g.words) ? g.words : [];
+            if (words.length > 0 && words.every(w => w.completedAt || (w.repetitions || 0) >= 1)) done += 1;
+        });
+
+        // 2. 오늘 독해 과제
+        const readings = typeof storage.getTodayReadingPassages === 'function' ? storage.getTodayReadingPassages() : [];
+        readings.forEach(r => {
+            total += 1;
+            if (r.completed || r.completedAt) done += 1;
+        });
+
+        // 3. 오늘 원어민 표현 데일리 미션
+        if (typeof storage.getDailyExpressionState === 'function') {
+            const ds = storage.getDailyExpressionState(todayStr);
+            total += 1;
+            if (ds && Array.isArray(ds.completedIds) && ds.completedIds.length >= 2) done += 1;
+        }
+
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        return { done, total, pct };
+    }
+
     renderSchoolDDayBanner() {
         const container = document.getElementById('dash-school-dday-banner');
         if (!container || !window.storage) return;
 
         const profile = window.storage.getSchoolProfile();
-        if (!profile || (!profile.schoolName && !profile.examDDay)) {
-            container.classList.add('hidden');
-            return;
-        }
-
         const todayStr = window.storage.getTodayDateString();
-        let dDayText = '';
-        let dDayBadgeClass = 'bg-indigo-100 text-indigo-900 border-indigo-200';
+        let dDayText = '목표 D-Day 미설정';
+        let dDayBadgeClass = 'bg-white/15 text-amber-300 border-white/25';
         let daysDiff = 0;
 
-        if (profile.examDDay && profile.examDDay.targetDate) {
+        if (profile && profile.examDDay && profile.examDDay.targetDate) {
             const todayD = new Date(todayStr);
             const targetD = new Date(profile.examDDay.targetDate);
             daysDiff = Math.ceil((targetD - todayD) / (1000 * 60 * 60 * 24));
@@ -221,54 +249,71 @@ class AssistantEngine {
             if (daysDiff > 0) {
                 dDayText = `D-${daysDiff}`;
                 if (daysDiff <= 7) {
-                    dDayBadgeClass = 'bg-rose-100 text-rose-900 border-rose-300 animate-pulse';
+                    dDayBadgeClass = 'bg-rose-500 text-white border-rose-300 animate-pulse';
                 } else if (daysDiff <= 14) {
-                    dDayBadgeClass = 'bg-amber-100 text-amber-900 border-amber-300';
+                    dDayBadgeClass = 'bg-amber-400 text-slate-950 border-amber-300';
+                } else {
+                    dDayBadgeClass = 'bg-indigo-100 text-indigo-900 border-indigo-200';
                 }
             } else if (daysDiff === 0) {
                 dDayText = 'D-DAY 오늘!';
-                dDayBadgeClass = 'bg-rose-500 text-white border-rose-600 animate-bounce';
+                dDayBadgeClass = 'bg-rose-500 text-white border-rose-300 animate-bounce';
             } else {
                 dDayText = `D+${Math.abs(daysDiff)} 종료`;
-                dDayBadgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
+                dDayBadgeClass = 'bg-slate-200 text-slate-700 border-slate-300';
             }
         }
 
-        const schoolLabel = profile.schoolName ? `${profile.schoolName} ${profile.grade}학년` : '내 학교 등록하기';
-        const textbookLabel = profile.textbook ? profile.textbook.title : (profile.subTextbook || '교과서 미선택');
-        const examLabel = profile.examDDay ? profile.examDDay.title : '시험일 등록';
+        const schoolLabel = (profile && profile.schoolName) ? `${profile.schoolName} ${profile.grade}학년` : '내 목표 & D-Day 설정';
+        const textbookLabel = (profile && profile.textbook) ? profile.textbook.title : ((profile && profile.subTextbook) || '자유 커리큘럼');
+        const examLabel = (profile && profile.examDDay && profile.examDDay.title) ? profile.examDDay.title : '내신·모의고사 목표 D-Day를 등록해 보세요!';
+
+        // 일일 목표 SVG 원형 프로그레스 링
+        const ring = this.computeDailyProgressRing();
+        const r = 20;
+        const circ = +(2 * Math.PI * r).toFixed(2);
+        const offset = +(circ * (1 - (ring.pct / 100))).toFixed(2);
 
         container.classList.remove('hidden');
         container.innerHTML = `
-            <div class="p-4 rounded-2xl bg-gradient-to-r from-indigo-900 via-blue-900 to-slate-900 text-white shadow-sm flex flex-wrap items-center justify-between gap-4 border border-indigo-800">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-xl shrink-0">
-                        🏫
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 text-white shadow-sm flex flex-wrap items-center justify-between gap-4 border border-indigo-800/80">
+                <div class="flex items-center gap-3.5">
+                    <!-- 일일 목표 프로그레스 링 -->
+                    <div class="relative w-14 h-14 shrink-0 flex items-center justify-center" title="오늘 학습 달성률 ${ring.pct}%">
+                        <svg class="w-14 h-14 -rotate-90" viewBox="0 0 52 52">
+                            <circle cx="26" cy="26" r="${r}" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="5" />
+                            <circle cx="26" cy="26" r="${r}" fill="none" stroke="${ring.pct >= 100 ? '#34d399' : '#fbbf24'}" stroke-width="5"
+                                stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                            <span class="font-mono font-black text-xs text-white">${ring.pct}%</span>
+                            <span class="text-[8px] font-mono text-indigo-200">${ring.done}/${ring.total}</span>
+                        </div>
                     </div>
                     <div>
-                        <div class="flex items-center gap-2 mb-0.5">
-                            <span class="px-2 py-0.5 rounded-md bg-white/20 text-white text-[10px] font-mono font-bold">MY SCHOOL COPILOT</span>
+                        <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded-md bg-white/15 text-amber-300 text-[10px] font-mono font-bold">MY GOAL &amp; D-DAY</span>
                             <span class="text-xs text-indigo-200 font-bold">${schoolLabel}</span>
                         </div>
-                        <h4 class="font-serif font-black text-sm sm:text-base text-white flex items-center gap-2">
+                        <h4 class="font-serif font-black text-sm sm:text-base text-white flex items-center gap-2 flex-wrap">
                             <span>${examLabel}</span>
-                            ${dDayText ? `<span class="px-2.5 py-0.5 rounded-full font-mono text-xs font-bold border ${dDayBadgeClass}">${dDayText}</span>` : ''}
+                            <span class="px-2.5 py-0.5 rounded-full font-mono text-xs font-black border ${dDayBadgeClass}">${dDayText}</span>
                         </h4>
                         <p class="text-[11px] text-slate-300 font-sans mt-0.5">
-                            📚 채택 교과서: <span class="text-amber-300 font-semibold">${textbookLabel}</span>
-                            ${profile.examDDay && profile.examDDay.examScope ? ` • 범위: <span class="text-slate-200">${profile.examDDay.examScope}</span>` : ''}
+                            📚 교재: <span class="text-amber-300 font-semibold">${textbookLabel}</span>
+                            ${(profile && profile.examDDay && profile.examDDay.examScope) ? ` • 범위: <span class="text-slate-200">${profile.examDDay.examScope}</span>` : ''}
                         </p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                     <button type="button" onclick="window.assistantEngine.openSchoolProfileModal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-serif font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs">
-                        <i data-lucide="edit-3" class="w-3.5 h-3.5 text-amber-300"></i>
-                        <span>내신 정보 수정</span>
+                        <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-amber-300"></i>
+                        <span>D-Day 설정</span>
                     </button>
                     <button type="button" onclick="window.app && window.app.switchTab('reading')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-serif font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95">
                         <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
-                        <span>내신 대비 지문 풀기</span>
+                        <span>내신·서술형 풀기</span>
                     </button>
                 </div>
             </div>

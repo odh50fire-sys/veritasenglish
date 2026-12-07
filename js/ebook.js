@@ -101,6 +101,38 @@ class EBookEngine {
         }
     }
 
+    renderVeritasCoverHtml(book, heightClass = 'h-44') {
+        const palettes = {
+            history: 'from-amber-900 via-stone-900 to-slate-950',
+            science: 'from-blue-900 via-indigo-950 to-slate-950',
+            bio: 'from-emerald-900 via-teal-950 to-slate-950',
+            society: 'from-purple-900 via-slate-900 to-slate-950',
+            art: 'from-rose-900 via-stone-900 to-slate-950'
+        };
+        const icons = {
+            history: '🏛️',
+            science: '🔬',
+            bio: '🧬',
+            society: '🌍',
+            art: '🎨'
+        };
+        const sid = String(book.seriesId || 'science').toLowerCase();
+        const grad = palettes[sid] || 'from-slate-800 via-blue-950 to-slate-950';
+        const icon = icons[sid] || '📖';
+        const hasLocalCover = book.coverImage && !String(book.coverImage).includes('unsplash.com');
+        if (hasLocalCover) {
+            return `<img src="${book.coverImage}" alt="${book.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90">`;
+        }
+        return `
+            <div class="w-full ${heightClass} bg-gradient-to-br ${grad} flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
+                <div class="absolute inset-0 opacity-15" style="background-image: radial-gradient(circle at 20% 20%, #fcd34d 1px, transparent 1px); background-size: 18px 18px;"></div>
+                <div class="text-3xl mb-1.5 drop-shadow">${icon}</div>
+                <div class="text-[10px] font-mono uppercase tracking-widest text-amber-300/90 font-bold">VERITAS NON-FICTION</div>
+                <div class="font-serif font-bold text-xs text-white/90 line-clamp-1 mt-0.5 max-w-[85%]">${book.title || ''}</div>
+            </div>
+        `;
+    }
+
     // ------------------------------------------------------------------------
     // 서재 (Library Shelf) 렌더링
     // ------------------------------------------------------------------------
@@ -240,8 +272,8 @@ class EBookEngine {
                 <div class="group bg-white rounded-2xl border border-slate-200/90 hover:border-blue-400 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden relative">
                     <!-- 상단 책 커버 미리보기 -->
                     <div class="relative h-44 overflow-hidden bg-slate-900">
-                        <img src="${book.coverImage}" alt="${book.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90">
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/40 to-transparent"></div>
+                        ${this.renderVeritasCoverHtml(book, 'h-44')}
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/35 to-transparent"></div>
                         
                         <!-- 좌측 상단 시리즈 & 레벨 배지 -->
                         <div class="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
@@ -1178,7 +1210,7 @@ class EBookEngine {
                     </div>
 
                     <div class="my-4 rounded-xl overflow-hidden shadow-md border border-stone-300/60 max-h-56">
-                        <img src="${b.coverImage}" alt="${b.title}" class="w-full h-full object-cover">
+                        ${this.renderVeritasCoverHtml(b, 'h-44')}
                     </div>
 
                     <div class="p-3.5 rounded-xl bg-stone-500/10 border border-stone-300/40 text-xs ${bodyColor} leading-relaxed font-sans">
@@ -1253,9 +1285,15 @@ class EBookEngine {
                         </div>
                     `;
                 } else if (b.type === 'media') {
+                    const isExt = b.url && String(b.url).includes('unsplash.com');
                     blocksHtml += `
                         <div class="my-3 rounded-xl overflow-hidden border border-stone-300/80 shadow-xs bg-stone-900/5">
-                            <img src="${b.url}" alt="${b.alt || 'Illustration'}" class="w-full max-h-52 object-cover hover:scale-101 transition-transform duration-300">
+                            ${isExt ? `
+                                <div class="w-full h-28 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center gap-3 px-4 text-amber-200">
+                                    <span class="text-2xl">🖼️</span>
+                                    <span class="font-serif text-xs font-bold text-white/90">${b.alt || 'Veritas Editorial Visual'}</span>
+                                </div>
+                            ` : `<img src="${b.url}" alt="${b.alt || 'Illustration'}" class="w-full max-h-52 object-cover hover:scale-101 transition-transform duration-300">`}
                             <div class="p-2 bg-stone-100/90 text-stone-600 text-[10px] font-serif italic text-center border-t border-stone-200">
                                 ${b.caption}
                             </div>
