@@ -17,6 +17,8 @@ class ScrambleEngine {
         this.attempts = 0;
         this.isSubmitted = false;
         this.isCorrect = false;
+        this.combo = 0;
+        this.sentenceStartTime = Date.now();
 
         this.init();
     }
@@ -25,9 +27,73 @@ class ScrambleEngine {
         this.applyFilter('all');
     }
 
+    buildDynamicSentences(source) {
+        const list = [];
+        if (source === 'WRONG_NOTE' && window.storage && typeof window.storage.getWrongAnswers === 'function') {
+            const wrongs = window.storage.getWrongAnswers().filter(w => !w.resolved);
+            wrongs.forEach((w, i) => {
+                const candidate = String(w.correctChoice || '').trim();
+                const words = candidate.split(/\s+/).filter(Boolean);
+                if (words.length >= 4 && words.length <= 24 && /^[A-Za-z]/.test(candidate)) {
+                    list.push({
+                        id: `dyn-wrong-${i}`,
+                        grade: 'WRONG_NOTE',
+                        title: w.passageTitle || '내 오답노트 복습 문장',
+                        grammarPoint: w.explanation || '오답노트 집중 복습',
+                        ko: w.questionText || '틀렸던 문장을 올바른 어순으로 다시 조립해 보세요.',
+                        en: candidate,
+                        words,
+                        distractors: [],
+                        hint: `첫 단어는 '${words[0]}' 입니다.`
+                    });
+                }
+            });
+        } else if (source === 'NEWS' && typeof window !== 'undefined' && Array.isArray(window.ENGLISH_NEWS_ARCHIVE)) {
+            window.ENGLISH_NEWS_ARCHIVE.slice(0, 15).forEach((art, i) => {
+                const seg = (art.anchorScript && art.anchorScript[0]) || (art.articleParagraphs && art.articleParagraphs[0]);
+                if (!seg || !seg.en) return;
+                const words = seg.en.trim().split(/\s+/).filter(Boolean);
+                if (words.length >= 5 && words.length <= 26) {
+                    list.push({
+                        id: `dyn-news-${art.id || i}`,
+                        grade: 'NEWS',
+                        title: `[뉴스] ${art.titleKo || art.title}`,
+                        grammarPoint: `시사 뉴스 어순 (${art.level || 'B2'})`,
+                        ko: seg.ko || art.titleKo || '뉴스 앵커 문장을 영어로 조립해 보세요.',
+                        en: seg.en.trim(),
+                        words,
+                        distractors: [],
+                        hint: `첫 청크: ${words.slice(0, 2).join(' ')} ...`
+                    });
+                }
+            });
+        } else if (source === 'WRITING' && typeof window !== 'undefined' && Array.isArray(window.WRITING_CLINIC_PROMPTS)) {
+            window.WRITING_CLINIC_PROMPTS.slice(0, 20).forEach((p, i) => {
+                const en = String(p.modelAnswer || p.sampleEn || '').trim();
+                const words = en.split(/\s+/).filter(Boolean);
+                if (words.length >= 4 && words.length <= 24) {
+                    list.push({
+                        id: `dyn-writing-${p.id || i}`,
+                        grade: 'WRITING',
+                        title: `[서술형] ${p.title || p.grammarTag || '핵심 영작'}`,
+                        grammarPoint: p.grammarTag || '서술형 핵심 구문',
+                        ko: p.koPrompt || p.ko || '우리말 뜻에 맞게 어순을 배열하세요.',
+                        en,
+                        words,
+                        distractors: [],
+                        hint: `첫 단어는 '${words[0]}' 입니다.`
+                    });
+                }
+            });
+        }
+        return list;
+    }
+
     applyFilter(filterGrade = 'all') {
         this.currentFilter = filterGrade;
-        if (filterGrade === 'all') {
+        if (filterGrade === 'WRONG_NOTE' || filterGrade === 'NEWS' || filterGrade === 'WRITING') {
+            this.filteredList = this.buildDynamicSentences(filterGrade);
+        } else if (filterGrade === 'all') {
             this.filteredList = [...this.sentences];
         } else {
             this.filteredList = this.sentences.filter(s => s.grade === filterGrade);
@@ -35,6 +101,9 @@ class ScrambleEngine {
         this.currentIndex = 0;
         if (this.filteredList.length > 0) {
             this.loadSentence(this.filteredList[0].id);
+        } else if (filterGrade !== 'all') {
+            alert('해당 동적 소스에 출제 가능한 문장이 아직 없습니다. 기본 문장으로 돌아갑니다.');
+            this.applyFilter('all');
         }
     }
 
@@ -74,6 +143,7 @@ class ScrambleEngine {
         this.isSubmitted = false;
         this.isCorrect = false;
         this.selectedChips = [];
+        this.sentenceStartTime = Date.now();
 
         // 단어 칩 준비 (원래 단어 + 함정 단어 셔플)
         const chips = [];
@@ -110,9 +180,10 @@ class ScrambleEngine {
 
         if (titleEl) titleEl.textContent = this.currentSentence.title;
         if (badgeEl) {
-            const gradeMap = { PRE_M1: '예비중 입문', M1: '중1 내신', M2: '중2 내신', M3: '중3 심화', H1: '고1 내신 1등급', H2: '고2 내신 1등급', CSAT: '수능 1등급 킬러' };
+            const gradeMap = { PRE_M1: '예비중 입문', M1: '중1 내신', M2: '중2 내신', M3: '중3 심화', H1: '고1 내신 1등급', H2: '고2 내신 1등급', CSAT: '수능 1등급 킬러', WRONG_NOTE: '📌 내 오답노트', NEWS: '📰 뉴스&신문실', WRITING: '✍️ 서술형 클리닉' };
             badgeEl.textContent = gradeMap[this.currentSentence.grade] || this.currentSentence.grade;
         }
+        this.ensureDynamicSourceBar();
         if (grammarEl) grammarEl.textContent = `핵심 문법: ${this.currentSentence.grammarPoint}`;
         if (koEl) koEl.textContent = `"${this.currentSentence.ko}"`;
 
@@ -251,6 +322,8 @@ class ScrambleEngine {
         if (isMatched) {
             this.isCorrect = true;
             this.isSubmitted = true;
+            this.combo = (this.combo || 0) + 1;
+            const elapsedSec = Math.max(1, Math.round((Date.now() - (this.sentenceStartTime || Date.now())) / 1000));
 
             const isOneShot = (this.attempts === 1);
             if (window.storage && typeof window.storage.recordScrambleCompletion === 'function') {
@@ -268,7 +341,7 @@ class ScrambleEngine {
                         <div>
                             <div class="flex items-center gap-2 font-bold text-sm text-emerald-800 mb-1">
                                 <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
-                                <span>정답입니다! 완벽한 서술형 영작입니다. (${isOneShot ? '🎯 원샷 성공! +20 EXP' : '✓ +15 EXP'})</span>
+                                <span>정답입니다! 완벽한 서술형 영작입니다. (${isOneShot ? '🎯 원샷 성공! +20 EXP' : '✓ +15 EXP'} · ${elapsedSec}초 · 🔥 ${this.combo}콤보)</span>
                             </div>
                             <div class="font-serif text-base font-semibold text-slate-900 mt-1">
                                 "${this.currentSentence.en}"
@@ -283,6 +356,9 @@ class ScrambleEngine {
                             </button>
                             <button type="button" onclick="window.scrambleEngine.playAudio('en-GB')" class="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 flex items-center gap-1 shadow-2xs">
                                 <span>🇬🇧 영국식</span>
+                            </button>
+                            <button type="button" onclick="window.scrambleEngine.practiceShadowing()" class="px-2.5 py-1.5 rounded-lg bg-indigo-700 text-white text-xs font-semibold hover:bg-indigo-800 flex items-center gap-1 shadow-2xs cursor-pointer">
+                                <span>🎙️ 쉐도잉</span>
                             </button>
                         </div>
                     </div>
@@ -301,6 +377,7 @@ class ScrambleEngine {
         } else {
             // 오답 처리
             this.isCorrect = false;
+            this.combo = 0;
 
             // 스마트 오답노트에 자동 등록
             if (window.storage && typeof window.storage.recordWrongAnswer === 'function') {
@@ -338,6 +415,44 @@ class ScrambleEngine {
     playAudio(accent = 'en-US') {
         if (!this.currentSentence || !window.tts) return;
         window.tts.speak(this.currentSentence.en, accent);
+    }
+
+    ensureDynamicSourceBar() {
+        const koEl = document.getElementById('scramble-ko-meaning');
+        if (!koEl || !koEl.parentElement) return;
+        if (document.getElementById('scramble-dynamic-source-bar')) return;
+
+        const bar = document.createElement('div');
+        bar.id = 'scramble-dynamic-source-bar';
+        bar.className = 'mb-2 flex flex-wrap items-center gap-1.5 text-[11px]';
+        bar.innerHTML = `
+            <span class="font-bold text-slate-500 mr-1">동적 출제:</span>
+            <button type="button" onclick="window.scrambleEngine.applyFilter('WRONG_NOTE')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold cursor-pointer">📌 내 오답노트</button>
+            <button type="button" onclick="window.scrambleEngine.applyFilter('NEWS')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold cursor-pointer">📰 뉴스&신문실</button>
+            <button type="button" onclick="window.scrambleEngine.applyFilter('WRITING')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold cursor-pointer">✍️ 서술형 클리닉</button>
+            <button type="button" onclick="window.scrambleEngine.showChunkHint()" class="ml-auto px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold cursor-pointer">🧩 첫 청크 힌트</button>
+        `;
+        koEl.parentElement.insertBefore(bar, koEl);
+    }
+
+    showChunkHint() {
+        if (!this.currentSentence || !Array.isArray(this.currentSentence.words)) return;
+        const hintBox = document.getElementById('scramble-hint-box');
+        const hintText = document.getElementById('scramble-hint-text');
+        const chunk = this.currentSentence.words.slice(0, Math.min(3, this.currentSentence.words.length)).join(' ');
+        if (hintBox && hintText) {
+            hintText.textContent = `핵심 시작 청크(어순 단서): "${chunk} ..."`;
+            hintBox.classList.remove('hidden');
+        }
+    }
+
+    practiceShadowing() {
+        if (!this.currentSentence) return;
+        if (window.speechShadowingEngine && typeof window.speechShadowingEngine.openModal === 'function') {
+            window.speechShadowingEngine.openModal(this.currentSentence.en, this.currentSentence.ko || '');
+        } else {
+            this.playAudio('en-US');
+        }
     }
 
     nextSentence() {

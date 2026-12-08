@@ -822,6 +822,60 @@ class ContextSentenceHelper {
         const filtered = targetPool.filter(w => w.toLowerCase() !== exclude);
         return filtered.sort(() => Math.random() - 0.5).slice(0, count);
     }
+
+    /**
+     * 혼동 어휘 데이터 및 사전 데이터와 교차 참조하여 연관/혼동 어휘 정보 반환
+     */
+    getWordRelations(wordInput) {
+        const clean = String(wordInput || '').trim().toLowerCase();
+        const confusables = [];
+        if (clean && typeof window !== 'undefined' && Array.isArray(window.CONFUSABLE_WORDS_DATA)) {
+            window.CONFUSABLE_WORDS_DATA.forEach(pair => {
+                const a = (pair.wordA || pair.a || '').toLowerCase();
+                const b = (pair.wordB || pair.b || '').toLowerCase();
+                if (a === clean || b === clean) {
+                    confusables.push(pair);
+                }
+            });
+        }
+        return {
+            confusables,
+            hasConfusable: confusables.length > 0
+        };
+    }
+
+    /**
+     * 기본/수능/비즈니스 스타일의 다중 문맥 예문 반환
+     */
+    getLevelExamples(wordInput, meaningInput = '', posInput = '') {
+        const primary = this.getOrGenerateSentence(wordInput, meaningInput, posInput);
+        const pos = this.detectPos(posInput, meaningInput);
+        const w = String(wordInput || '').trim();
+        const list = [];
+        if (primary && primary.en) {
+            list.push({ tag: '핵심 문맥', en: primary.en, ko: primary.ko || '' });
+        }
+        if (pos === 'v') {
+            list.push({
+                tag: '비즈니스/학술',
+                en: `Analysts emphasized the need to ${w} key processes before scaling up.`,
+                ko: `분석가들은 규모를 확장하기 전에 핵심 절차를 '${meaningInput || w}'할 필요성을 강조했다.`
+            });
+        } else if (pos === 'adj') {
+            list.push({
+                tag: '수능/에세이',
+                en: `A ${w} approach often leads to more sustainable long-term outcomes.`,
+                ko: `'${meaningInput || w}'한 접근 방식은 종종 더 지속 가능한 장기 성과로 이어진다.`
+            });
+        } else {
+            list.push({
+                tag: '실전 독해',
+                en: `Understanding the role of ${w} helps clarify the author's main argument.`,
+                ko: `'${meaningInput || w}'의 역할을 이해하면 저자의 핵심 주장을 명확히 파악할 수 있다.`
+            });
+        }
+        return list;
+    }
 }
 
 // 전역 싱글톤 인스턴스 생성

@@ -74,6 +74,104 @@ class GrammarClinicEngine {
         return `veritas_grammar_progress_${userId}`;
     }
 
+    getWeakTagsKey() {
+        const userId = window.storage && window.storage.currentProfileId ? window.storage.currentProfileId : 'default';
+        return `veritas_grammar_weak_tags_${userId}`;
+    }
+
+    loadWeakTags() {
+        try {
+            const raw = localStorage.getItem(this.getWeakTagsKey());
+            return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    classifyGrammarTag(text = '') {
+        const s = String(text || '');
+        if (/시제|완료|조동사|will|would|have\s+p\.?p/i.test(s)) return '시제·조동사';
+        if (/수일치|수동태|능동|태\b|is\/are|was\/were/i.test(s)) return '수일치·태';
+        if (/관계사|관계대명사|관계부사|접속사|which|that|who|where/i.test(s)) return '관계사·접속사';
+        if (/부정사|동명사|분사|준동사|-ing|p\.p/i.test(s)) return '준동사·분사';
+        if (/가정법|도치|비교|강조|특수구문/i.test(s)) return '가정법·특수구문';
+        return '핵심 구문·어법';
+    }
+
+    recordWeakTag(tag) {
+        if (!tag) return;
+        const map = this.loadWeakTags();
+        map[tag] = (map[tag] || 0) + 1;
+        try {
+            localStorage.setItem(this.getWeakTagsKey(), JSON.stringify(map));
+        } catch (e) {}
+    }
+
+    makeWordsClickable(text = '', ko = '') {
+        const str = String(text || '');
+        const safeFull = str.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeKo = String(ko || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return str.replace(/([A-Za-z][A-Za-z'-]*)/g, (m) => {
+            const safeW = m.replace(/'/g, "\\'");
+            return `<span class="cursor-pointer hover:text-emerald-700 hover:underline decoration-emerald-400 underline-offset-2" onclick="event.stopPropagation(); if(window.readingEngine && window.readingEngine.openWordInspector){ window.readingEngine.openWordInspector('${safeW}', '${safeFull}', '${safeKo}'); } else if(window.tts){ window.tts.speak('${safeW}'); }" title="클릭하면 단어 뜻·발음 확인">${m}</span>`;
+        });
+    }
+
+    renderWeaknessRadarStrip() {
+        const grid = document.getElementById('grammar-unit-card-grid');
+        if (!grid || !grid.parentElement) return;
+        let strip = document.getElementById('grammar-weakness-radar-strip');
+        if (!strip) {
+            strip = document.createElement('div');
+            strip.id = 'grammar-weakness-radar-strip';
+            grid.parentElement.insertBefore(strip, grid);
+        }
+
+        const map = this.loadWeakTags();
+        const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+        const maxVal = entries.length > 0 ? entries[0][1] : 1;
+
+        strip.className = 'mb-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900 text-white shadow-sm';
+        strip.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-mono font-black">CLINIC LOOP 2.0</span>
+                    <span class="font-serif font-bold text-sm">📊 취약 문법 태그 레이더 & 4단계 클리닉 루프</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px]">
+                    <span class="text-emerald-200 hidden sm:inline">개념 요약 → 예문 클릭사전 → 실전 퀴즈 → 오답 자동 복습</span>
+                    <button type="button" onclick="window.scrambleEngine && window.scrambleEngine.openModal(); window.scrambleEngine && window.scrambleEngine.applyFilter('WRONG_NOTE');" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">
+                        ⚡ 오답 어순배열 복습
+                    </button>
+                </div>
+            </div>
+            ${entries.length === 0 ? `
+                <div class="text-xs text-emerald-100/90">아직 누적된 문법 오답 태그가 없습니다. 단원 진단 퀴즈를 풀면 내가 자주 틀리는 문법 영역이 여기에 자동 집계됩니다!</div>
+            ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    ${entries.slice(0, 3).map(([tag, cnt]) => {
+                        const pct = Math.min(100, Math.round((cnt / maxVal) * 100));
+                        const searchKey = tag.split('·')[0];
+                        return `
+                            <div class="p-2.5 rounded-xl bg-white/10 border border-white/15 space-y-1.5">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-bold text-amber-300">${tag}</span>
+                                    <span class="font-mono text-[11px] text-emerald-100">오답 ${cnt}회</span>
+                                </div>
+                                <div class="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+                                    <div class="h-full bg-amber-400 rounded-full" style="width:${pct}%"></div>
+                                </div>
+                                <button type="button" onclick="const inp = document.getElementById('grammar-search-input'); if(inp){ inp.value='${searchKey}'; } window.grammarClinicEngine.handleSearch('${searchKey}');" class="text-[10px] text-emerald-200 hover:text-white underline cursor-pointer">
+                                    🔍 관련 단원 바로 찾기
+                                </button>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `}
+        `;
+    }
+
     getProgressMap() {
         try {
             const raw = localStorage.getItem(this.getStorageKey());
@@ -415,6 +513,8 @@ class GrammarClinicEngine {
             </div>
         `;
 
+        this.renderWeaknessRadarStrip();
+
         if (window.lucide) {
             window.lucide.createIcons();
         }
@@ -424,6 +524,7 @@ class GrammarClinicEngine {
         const stats = this.getLevelStats(this.currentLevelCode);
         const currentLvlObj = this.data.find(lvl => lvl.levelCode === this.currentLevelCode);
         if (currentLvlObj) {
+            this.renderWeaknessRadarStrip();
             const grid = document.getElementById('grammar-unit-card-grid');
             if (grid) {
                 grid.innerHTML = this.renderUnitCards(currentLvlObj);
@@ -907,12 +1008,12 @@ class GrammarClinicEngine {
                                     ${examples.map(exItem => `
                                         <div class="p-3 rounded-xl bg-indigo-50/40 border border-indigo-100 flex items-start justify-between gap-3">
                                             <div class="text-xs sm:text-sm text-slate-800 space-y-1 min-w-0">
-                                                <div class="font-serif font-bold text-indigo-950">${exItem.en || ''}</div>
+                                                <div class="font-serif font-bold text-indigo-950">${this.makeWordsClickable(exItem.en || '', exItem.ko || '')}</div>
                                                 ${exItem.ko ? `<div class="text-xs text-slate-500 font-sans">${exItem.ko}</div>` : ''}
                                                 ${exItem.point ? `<div class="text-[11px] font-mono text-emerald-700 font-semibold">💡 ${exItem.point}</div>` : ''}
                                             </div>
                                             <button type="button" 
-                                                onclick="window.ttsEngine && window.ttsEngine.speak('${(exItem.en || '').replace(/'/g, "\\'")}')" 
+                                                onclick="const t = window.tts || window.ttsEngine; t && t.speak('${(exItem.en || '').replace(/'/g, "\\'")}')" 
                                                 class="p-2 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 transition-colors shrink-0 shadow-2xs border border-indigo-200" 
                                                 title="원어민 발음 듣기">
                                                 <i data-lucide="volume-2" class="w-4 h-4"></i>
@@ -1469,6 +1570,7 @@ class GrammarClinicEngine {
             if (userAns === qItem.ans) {
                 score++;
             } else {
+                this.recordWeakTag(this.classifyGrammarTag(`${unit.title || ''} ${qItem.q || ''}`));
                 // 오답노트에 자동 등록
                 if (window.storage && typeof window.storage.recordWrongAnswer === 'function') {
                     const unitLabel = unit.levelInfo && unit.levelInfo.isSpecial ? `특강 ${unit.unitNo}강` : `Unit ${unit.unitNo}`;

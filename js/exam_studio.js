@@ -20,7 +20,28 @@ class ExamStudioEngine {
     }
 
     renderWizardDefaults() {
-        // 기본값 세팅
+        const setupView = document.getElementById('exam-setup-view');
+        if (!setupView || document.getElementById('exam-v2-mixed-bar')) return;
+
+        const bar = document.createElement('div');
+        bar.id = 'exam-v2-mixed-bar';
+        bar.className = 'mb-4 p-4 rounded-2xl bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 text-white shadow-md flex flex-wrap items-center justify-between gap-3';
+        bar.innerHTML = `
+            <div>
+                <div class="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-bold">VERITAS EXAM STUDIO 2.0</div>
+                <div class="font-serif font-bold text-sm sm:text-base mt-0.5">독해 + 내 취약 어휘 + 혼동 어휘 혼합 실전 모의고사</div>
+                <p class="text-[11px] text-blue-200 mt-0.5">내 오답/취약 단어와 헷갈리는 어휘를 독해 지문과 한 시험지로 묶어 응시하거나 A4 2단 시험지로 인쇄합니다.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="window.examStudio.startMixedWeaknessExam(false)" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-xs cursor-pointer">
+                    ⚡ 혼합 모의고사 응시
+                </button>
+                <button type="button" onclick="window.examStudio.startMixedWeaknessExam(true)" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold cursor-pointer">
+                    🖨️ A4 2단 시험지 인쇄
+                </button>
+            </div>
+        `;
+        setupView.insertBefore(bar, setupView.firstChild);
     }
 
     formatGradeLabel(grade) {
@@ -567,35 +588,38 @@ class ExamStudioEngine {
         }
 
         printArea.innerHTML = `
-            <div class="p-8 max-w-4xl mx-auto space-y-6">
+            <div class="p-6 max-w-5xl mx-auto space-y-5">
                 <!-- 학교 시험지 헤더 -->
                 <div class="border-b-2 border-slate-900 pb-4 text-center">
-                    <div class="text-xs font-mono tracking-widest text-slate-500 uppercase">Veritas Scholars' Academy • Middle School English</div>
+                    <div class="text-xs font-mono tracking-widest text-slate-500 uppercase">Veritas Scholars' Academy • A4 2-Column Official Mock Exam</div>
                     <h1 class="text-2xl font-black mt-1 text-slate-900">${this.currentExam.title}</h1>
                     <div class="mt-3 flex items-center justify-between text-xs border border-slate-400 p-2">
-                        <span>과목: <strong>영어 (내신 대비)</strong></span>
+                        <span>과목: <strong>영어 (종합 실전)</strong></span>
+                        <span>문항수: <strong>${this.currentExam.questions.length}문항</strong></span>
                         <span>제한시간: <strong>${Math.floor(this.currentExam.timeLimitSec / 60)}분</strong></span>
                         <span>학번 / 성명: ____________________</span>
                     </div>
                 </div>
 
-                <!-- 문항 리스트 (2단 분할 스타일) -->
-                <div class="space-y-6">
+                <!-- 문항 리스트 (A4 2단 분할 스타일) -->
+                <div class="columns-1 md:columns-2 print:columns-2 gap-6 space-y-4">
                     ${this.currentExam.questions.map(q => `
                         <div class="space-y-2 break-inside-avoid pb-4 border-b border-slate-200">
                             <div class="flex items-start gap-2">
                                 <span class="font-bold text-sm">[${q.qNum}]</span>
-                                <div>
-                                    <div class="font-bold text-sm text-slate-900 whitespace-pre-line">${q.questionText}</div>
-                                    <div class="mt-1.5 p-3 bg-slate-50 border border-slate-200 text-xs leading-relaxed font-serif">
-                                        ${q.passageText}
-                                    </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="font-bold text-xs sm:text-sm text-slate-900 whitespace-pre-line">${q.questionText}</div>
+                                    ${q.passageText ? `
+                                        <div class="mt-1.5 p-2.5 bg-slate-50 border border-slate-200 text-[11px] leading-relaxed font-serif">
+                                            ${q.passageText}
+                                        </div>
+                                    ` : ''}
                                     ${q.passageWithUnderline ? `
-                                        <div class="mt-1 p-2 bg-blue-50/60 border border-blue-200 text-xs font-serif leading-relaxed text-blue-950">
+                                        <div class="mt-1 p-2 bg-blue-50/60 border border-blue-200 text-[11px] font-serif leading-relaxed text-blue-950">
                                             <strong class="text-blue-900 font-mono text-[10px]">[어법 밑줄]</strong> ${q.passageWithUnderline}
                                         </div>
                                     ` : ''}
-                                    <div class="mt-2 grid grid-cols-1 gap-1 text-xs">
+                                    <div class="mt-2 grid grid-cols-1 gap-1 text-[11px]">
                                         ${q.options.map((opt, oIdx) => `
                                             <div>${['①', '②', '③', '④', '⑤'][oIdx]} ${opt}</div>
                                         `).join('')}
@@ -606,12 +630,19 @@ class ExamStudioEngine {
                     `).join('')}
                 </div>
 
-                <!-- 정답 및 해설지 (페이지 분리) -->
-                <div class="break-before-page pt-8 border-t-2 border-dashed border-slate-400">
-                    <h2 class="text-lg font-black text-center mb-4">[ 정답 및 상세 해설지 ]</h2>
-                    <div class="grid grid-cols-1 gap-3 text-xs">
+                <!-- 정답 및 해설지 (페이지 분리 + 빠른 OMR 정답표) -->
+                <div class="break-before-page pt-6 border-t-2 border-dashed border-slate-400">
+                    <h2 class="text-lg font-black text-center mb-3">[ 빠른 OMR 정답표 & 상세 해설지 ]</h2>
+                    <div class="mb-4 p-3 rounded-lg border border-slate-300 bg-slate-50 flex flex-wrap gap-2 justify-center text-xs font-mono">
                         ${this.currentExam.questions.map(q => `
-                            <div class="p-2 border border-slate-200">
+                            <span class="px-2 py-1 bg-white border border-slate-300 rounded">
+                                <strong>${q.qNum}번</strong> ${['①', '②', '③', '④', '⑤'][q.correctIndex]}
+                            </span>
+                        `).join('')}
+                    </div>
+                    <div class="columns-1 md:columns-2 print:columns-2 gap-5 space-y-2 text-xs">
+                        ${this.currentExam.questions.map(q => `
+                            <div class="p-2 border border-slate-200 break-inside-avoid">
                                 <strong class="text-sm font-bold">[Q${q.qNum}] 정답: ${['①', '②', '③', '④', '⑤'][q.correctIndex]}</strong>
                                 <p class="mt-1 text-slate-700">${q.explanation || '핵심 문맥 및 어법 해설'}</p>
                             </div>
@@ -622,6 +653,84 @@ class ExamStudioEngine {
         `;
 
         window.print();
+    }
+
+    buildMixedExtraQuestions(targetCount = 6) {
+        const extras = [];
+        const wordsPool = (window.storage && typeof window.storage.getWeakWords === 'function' && window.storage.getWeakWords().length > 0)
+            ? window.storage.getWeakWords()
+            : (window.storage && typeof window.storage.getWords === 'function' ? window.storage.getWords() : []);
+
+        const shuffledWords = [...wordsPool].sort(() => Math.random() - 0.5).slice(0, Math.ceil(targetCount / 2));
+        shuffledWords.forEach((w, idx) => {
+            if (!w || !w.word || !w.meaning) return;
+            const distractors = wordsPool
+                .filter(other => other.id !== w.id && other.meaning && other.meaning !== w.meaning)
+                .sort(() => Math.random() - 0.5)
+                .slice(0, 4)
+                .map(o => o.meaning);
+            while (distractors.length < 4) {
+                distractors.push(['일시적인 변화', '근본적인 원리', '상호 협력 체계', '객관적 기준'][distractors.length]);
+            }
+            const opts = [...distractors, w.meaning].sort(() => Math.random() - 0.5);
+            extras.push({
+                id: `mixed-vocab-${Date.now()}-${idx}`,
+                qNum: 0,
+                passageId: w.id,
+                passageTitle: `[취약어휘] ${w.word}`,
+                passageText: w.example ? `예문: "${w.example}"` : '',
+                passageWithUnderline: '',
+                questionText: `다음 영단어 "${w.word}"의 뜻으로 가장 적절한 것은?`,
+                options: opts,
+                correctIndex: opts.indexOf(w.meaning),
+                explanation: `${w.word} (${w.partOfSpeech || ''}) = ${w.meaning}`,
+                userSelectedIndex: null
+            });
+        });
+
+        const confList = (typeof window !== 'undefined' && Array.isArray(window.CONFUSABLE_WORDS_DATA)) ? [...window.CONFUSABLE_WORDS_DATA].sort(() => Math.random() - 0.5) : [];
+        confList.slice(0, Math.max(0, targetCount - extras.length)).forEach((pair, idx) => {
+            const wordA = pair.wordA || pair.a;
+            const wordB = pair.wordB || pair.b;
+            const mA = pair.meaningA || '';
+            const mB = pair.meaningB || '';
+            if (!wordA || !wordB || !mA) return;
+            const opts = [mA, mB || '반대되는 의미', '추상적 개념', '감각적 표현', '해당 없음'].slice(0, 5);
+            const shuffledOpts = [...opts].sort(() => Math.random() - 0.5);
+            extras.push({
+                id: `mixed-conf-${Date.now()}-${idx}`,
+                qNum: 0,
+                passageId: pair.id || `conf-${idx}`,
+                passageTitle: `[혼동어휘] ${wordA} vs ${wordB}`,
+                passageText: pair.exampleA ? `문맥: "${pair.exampleA}"` : '',
+                passageWithUnderline: '',
+                questionText: `혼동 어휘 "${wordA}"(${wordB}와 구별)의 뜻으로 알맞은 것은?`,
+                options: shuffledOpts,
+                correctIndex: shuffledOpts.indexOf(mA),
+                explanation: `${wordA}(${mA}) ↔ ${wordB}(${mB}). ${pair.tip || ''}`,
+                userSelectedIndex: null
+            });
+        });
+
+        return extras;
+    }
+
+    startMixedWeaknessExam(printImmediately = false) {
+        const baseExam = this.generateExam();
+        const extraQs = this.buildMixedExtraQuestions(6);
+        if (baseExam && extraQs.length > 0) {
+            const combined = [...baseExam.questions.slice(0, Math.max(4, baseExam.questions.length - extraQs.length)), ...extraQs];
+            combined.forEach((q, idx) => { q.qNum = idx + 1; });
+            baseExam.questions = combined;
+            baseExam.title = `[혼합 실전] 독해 + 취약어휘 + 혼동어휘 모의고사`;
+            this.currentExam = baseExam;
+        }
+        if (printImmediately) {
+            this.printExamPaper();
+            this.exitToSetup();
+        } else {
+            this.startCBTMode();
+        }
     }
 }
 

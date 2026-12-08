@@ -261,18 +261,23 @@ window.customVocaAI = {
         const allCurated = (typeof CURATED_WORDS_DATA !== 'undefined' ? CURATED_WORDS_DATA : []);
         const lexicon = (typeof READING_LEXICON_DATA !== 'undefined' ? READING_LEXICON_DATA : {});
         const lexiconKeys = Object.keys(lexicon);
+        const excludeMastered = arguments[0] && arguments[0].excludeMastered !== false;
+        const masteredSet = new Set();
+        if (excludeMastered && window.storage && typeof window.storage.getWords === 'function') {
+            window.storage.getWords().forEach(w => {
+                if ((w.stage || 1) >= 5 && w.word) masteredSet.add(w.word.toLowerCase());
+            });
+        }
 
         // Curated 단어 중 목적 및 테마와 연관되거나 레벨이 근접한 단어 추가
         allCurated.forEach(cw => {
             const wName = cw.영단어 || cw.단어;
-            if (wName && !candidatePool.some(c => c.word.toLowerCase() === wName.toLowerCase())) {
-                candidatePool.push({
-                    word: wName,
-                    pos: cw.품사 || '[명]',
-                    meaning: cw.뜻 || '',
-                    example: cw.예문 || `The word "${wName}" is essential for academic mastery.`,
-                    trans: cw.해석 || cw.예문해석 || `"${wName}"이라는 단어는 학술적 성취를 위해 필수적이다.`
-                });
+            if (!wName) return;
+            const lower = wName.toLowerCase();
+            if (excludeMastered && masteredSet.has(lower)) return;
+            if (!candidatePool.some(c => c.word.toLowerCase() === lower)) {
+                const enriched = this.enrichWordItem(wName, cw.뜻 || '', cw.품사 || '[명]', cw.예문 || '', cw.해석 || cw.예문해석 || '');
+                candidatePool.push(enriched);
             }
         });
 
@@ -280,15 +285,10 @@ window.customVocaAI = {
         let lexIdx = 0;
         while (candidatePool.length < totalWordsNeeded && lexIdx < lexiconKeys.length) {
             const k = lexiconKeys[lexIdx];
-            if (!candidatePool.some(c => c.word.toLowerCase() === k.toLowerCase()) && k.length > 2) {
+            const lower = k.toLowerCase();
+            if (!(excludeMastered && masteredSet.has(lower)) && !candidatePool.some(c => c.word.toLowerCase() === lower) && k.length > 2) {
                 const info = lexicon[k];
-                candidatePool.push({
-                    word: k,
-                    pos: info.pos || '[명]',
-                    meaning: info.meaning || '',
-                    example: `Understanding "${k}" deepens your reading comprehension.`,
-                    trans: `"${k}"의 의미를 이해하면 독해력이 한층 깊어진다.`
-                });
+                candidatePool.push(this.enrichWordItem(k, info.meaning || '', info.pos || '[명]'));
             }
             lexIdx++;
         }
@@ -349,6 +349,246 @@ window.customVocaAI = {
             meta: collectionMeta,
             words: packagedWords
         };
+    },
+
+    /**
+     * 단일 단어의 뜻·품사·문맥 예문·해석을 내장 사전 및 ContextSentenceHelper로 자동 보강
+     */
+    enrichWordItem(word, meaning = '', pos = '', example = '', trans = '') {
+        const cleanWord = String(word || '').trim();
+        const lower = cleanWord.toLowerCase();
+        const lexicon = (typeof READING_LEXICON_DATA !== 'undefined' ? READING_LEXICON_DATA : {});
+        const lexInfo = lexicon[lower] || lexicon[cleanWord] || {};
+
+        let finalMeaning = String(meaning || '').trim() || lexInfo.meaning || lexInfo.m || '';
+        let finalPos = String(pos || '').trim() || lexInfo.pos || lexInfo.p || '[단어]';
+        let finalEx = String(example || '').trim();
+        let finalTrans = String(trans || '').trim();
+
+        if ((!finalEx || !finalTrans) && typeof window !== 'undefined' && window.contextSentenceHelper && typeof window.contextSentenceHelper.getOrGenerateSentence === 'function') {
+            try {
+                const ctx = window.contextSentenceHelper.getOrGenerateSentence(cleanWord, finalMeaning, finalPos);
+                if (ctx) {
+                    if (!finalEx && ctx.en) finalEx = ctx.en;
+                    if (!finalTrans && ctx.ko) finalTrans = ctx.ko;
+                }
+            } catch (e) {}
+        }
+
+        if (!finalEx) finalEx = `Mastering "${cleanWord}" strengthens your English expression.`;
+        if (!finalTrans) finalTrans = `"${cleanWord}" 표현을 익히면 영어 구사력이 한층 탄탄해집니다.`;
+
+        return {
+            word: cleanWord,
+            pos: finalPos,
+            meaning: finalMeaning || '(사전 의미 보충 필요)',
+            example: finalEx,
+            trans: finalTrans
+        };
+    },
+
+    /**
+     * CSV / 탭 / 줄바꿈 텍스트로 단어 일괄 가져오기 및 자동 예문 채우기
+     */
+    importWordListText(rawText, options = {}) {
+        const lines = String(rawText || '')
+            .split(/\r?\n/)
+            .map(l => l.trim())
+            .filter(Boolean);
+
+        if (lines.length === 0) return null;
+
+        const wordsPerDay = Math.max(5, parseInt(options.wordsPerDay || 10, 10));
+        const unitId = 'custom-import-' + Date.now();
+        const finalTitle = (options.title || '').trim() || `나만의 단어장 (${new Date().toLocaleDateString('ko-KR')})`;
+        const seen = new Set();
+        const packagedWords = [];
+
+        lines.forEach((line) => {
+            let parts = line.split(/\t|,|\s+-\s+|\s*:\s*/);
+            const rawWord = (parts[0] || '').trim();
+            if (!rawWord || !/[a-zA-Z]/.test(rawWord)) return;
+            const lower = rawWord.toLowerCase();
+            if (seen.has(lower)) return;
+            seen.add(lower);
+
+            const rawMeaning = parts.slice(1).join(', ').trim();
+            const enriched = this.enrichWordItem(rawWord, rawMeaning);
+            const idx = packagedWords.length;
+            const dayNum = Math.floor(idx / wordsPerDay) + 1;
+            const dayStr = `DAY ${String(dayNum).padStart(2, '0')}`;
+
+            packagedWords.push({
+                collectionId: unitId,
+                collectionTitle: finalTitle,
+                DAY: dayStr,
+                번호: (idx % wordsPerDay) + 1,
+                단어: enriched.word,
+                영단어: enriched.word,
+                품사: enriched.pos,
+                뜻: enriched.meaning,
+                예문: enriched.example,
+                해석: enriched.trans,
+                예문해석: enriched.trans,
+                category: 'custom_ai',
+                badge: `직접 추가 • ${dayStr}`
+            });
+        });
+
+        if (packagedWords.length === 0) return null;
+
+        const totalDays = Math.ceil(packagedWords.length / wordsPerDay);
+        const collectionMeta = {
+            id: unitId,
+            userId: (window.storage && window.storage.getActiveUser()) ? window.storage.getActiveUser().id : 'user_default',
+            title: finalTitle,
+            badge: '📝 나만의 단어장 • 자동 예문 보강',
+            category: 'custom_ai',
+            purpose: '사용자 맞춤 단어장',
+            level: options.level || 5,
+            theme: '직접 입력/가져오기',
+            wordsPerDay,
+            totalDays,
+            totalWords: packagedWords.length,
+            description: `직접 입력한 ${packagedWords.length}개 단어 (문맥 예문·품사 자동 보강 완료)`,
+            createdAt: new Date().toISOString()
+        };
+
+        if (window.storage && typeof window.storage.saveCustomCollection === 'function') {
+            window.storage.saveCustomCollection(collectionMeta, packagedWords);
+        }
+
+        return { meta: collectionMeta, words: packagedWords };
+    },
+
+    /**
+     * 생성된 맞춤 단어장을 플래시카드·퀴즈·사전 등으로 즉시 연동 실행
+     */
+    launchCustomStudy(collectionId, mode = 'flashcards') {
+        const colWords = (window.storage && typeof window.storage.getWordsByCollection === 'function')
+            ? window.storage.getWordsByCollection(collectionId)
+            : (window.storage && typeof window.storage.getWords === 'function'
+                ? window.storage.getWords().filter(w => w.collectionId === collectionId)
+                : []);
+
+        const modal = document.getElementById('modal-custom-voca-quick');
+        if (modal) modal.classList.add('hidden');
+
+        if (mode === 'flashcards' && window.flashcardsEngine && typeof window.flashcardsEngine.startWithWords === 'function' && colWords.length > 0) {
+            window.flashcardsEngine.startWithWords(colWords);
+            return;
+        }
+        if (mode === 'quiz' && window.quizEngine && typeof window.quizEngine.startCustomQuiz === 'function' && colWords.length > 0) {
+            window.quizEngine.startCustomQuiz(colWords);
+            return;
+        }
+        if (window.app && typeof window.app.switchTab === 'function') {
+            const targetTab = (mode === 'quiz' || mode === 'flashcards') ? mode : 'dictionary';
+            window.app.switchTab(targetTab);
+        }
+        if (window.dictionaryEngine && typeof window.dictionaryEngine.render === 'function') {
+            window.dictionaryEngine.render();
+        }
+    },
+
+    /**
+     * 어디서든 열 수 있는 AI 단어장 빠른 생성 & 일괄 가져오기 모달
+     */
+    openQuickGeneratorModal() {
+        let modal = document.getElementById('modal-custom-voca-quick');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'modal-custom-voca-quick';
+            modal.className = 'fixed inset-0 z-[9960] bg-slate-950/80 flex items-center justify-center p-3 sm:p-4';
+            document.body.appendChild(modal);
+        }
+        modal.classList.remove('hidden');
+
+        modal.innerHTML = `
+            <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+                <div class="px-5 py-4 bg-gradient-to-r from-indigo-900 to-blue-900 text-white flex items-center justify-between">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-bold">VERITAS CUSTOM VOCA AI 2.0</span>
+                        <h3 class="font-serif font-black text-lg">✨ 나만의 단어장 빠른 생성 & 일괄 가져오기</h3>
+                    </div>
+                    <button type="button" onclick="document.getElementById('modal-custom-voca-quick').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer">닫기</button>
+                </div>
+
+                <div class="p-5 overflow-y-auto space-y-5 text-sm">
+                    <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+                        <div class="font-serif font-bold text-indigo-950">1) CSV / 텍스트 일괄 입력 (문맥 예문·품사 자동 완성)</div>
+                        <input id="cvq-import-title" type="text" placeholder="단어장 제목 (예: 중간고사 3과 핵심 어휘)" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs outline-none focus:border-indigo-500">
+                        <textarea id="cvq-import-text" rows="4" placeholder="한 줄에 하나씩 입력하세요 (뜻을 비워두면 내장 사전에서 자동 보충!)&#10;예:&#10;resilience, 회복력&#10;ubiquitous&#10;epistemology	인식론" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-mono outline-none focus:border-indigo-500"></textarea>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] text-indigo-700">중복 단어 자동 제거 · ContextSentenceHelper 예문 자동 생성</span>
+                            <button type="button" onclick="window.customVocaAI._handleQuickImport()" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold shadow-xs cursor-pointer">📥 단어장 생성 및 저장</button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <div class="font-serif font-bold text-slate-900">2) AI 테마별 자동 단원 생성 (이미 마스터한 단어 자동 제외)</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <select id="cvq-purpose" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+                                ${this.PURPOSES.map(p => `<option value="${p.id}">${p.icon} ${p.label}</option>`).join('')}
+                            </select>
+                            <select id="cvq-theme" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+                                ${[...this.THEMES.reading, ...this.THEMES.curated].map(t => `<option value="${t.id}">${t.icon} ${t.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                                <input id="cvq-exclude-mastered" type="checkbox" checked class="accent-indigo-600">
+                                <span>Stage 5 마스터 단어 제외하고 새로 구성</span>
+                            </label>
+                            <button type="button" onclick="window.customVocaAI._handleQuickGenerate()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">⚡ 20단어 AI 단원 생성</button>
+                        </div>
+                    </div>
+
+                    <div id="cvq-result-box" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2"></div>
+                </div>
+            </div>
+        `;
+    },
+
+    _handleQuickImport() {
+        const title = document.getElementById('cvq-import-title')?.value || '';
+        const text = document.getElementById('cvq-import-text')?.value || '';
+        const res = this.importWordListText(text, { title });
+        const box = document.getElementById('cvq-result-box');
+        if (!res) {
+            alert('영단어를 1개 이상 입력해 주세요.');
+            return;
+        }
+        if (box) {
+            box.classList.remove('hidden');
+            box.innerHTML = `
+                <div class="font-bold text-emerald-900 text-xs">✅ "${res.meta.title}" 생성 완료 (${res.words.length}단어 · 문맥 예문 자동 보강됨)</div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" onclick="window.customVocaAI.launchCustomStudy('${res.meta.id}', 'flashcards')" class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-bold cursor-pointer">🃏 플래시카드 바로 학습</button>
+                    <button type="button" onclick="window.customVocaAI.launchCustomStudy('${res.meta.id}', 'quiz')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer">⚡ 스마트 퀴즈 바로 풀기</button>
+                    <button type="button" onclick="window.customVocaAI.launchCustomStudy('${res.meta.id}', 'dictionary')" class="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-xs font-bold cursor-pointer">📖 사전에서 보기</button>
+                </div>
+            `;
+        }
+    },
+
+    _handleQuickGenerate() {
+        const purposeId = document.getElementById('cvq-purpose')?.value || 'suneung_reading';
+        const themeId = document.getElementById('cvq-theme')?.value || 'R5';
+        const excludeMastered = document.getElementById('cvq-exclude-mastered')?.checked !== false;
+        const res = this.generateUnit({ purposeId, themeId, wordsPerDay: 10, totalDays: 2, excludeMastered });
+        const box = document.getElementById('cvq-result-box');
+        if (box && res) {
+            box.classList.remove('hidden');
+            box.innerHTML = `
+                <div class="font-bold text-emerald-900 text-xs">⚡ "${res.meta.title}" 생성 완료 (${res.words.length}단어)</div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" onclick="window.customVocaAI.launchCustomStudy('${res.meta.id}', 'flashcards')" class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-bold cursor-pointer">🃏 플래시카드 바로 학습</button>
+                    <button type="button" onclick="window.customVocaAI.launchCustomStudy('${res.meta.id}', 'quiz')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer">⚡ 스마트 퀴즈 바로 풀기</button>
+                    <button type="button" onclick="window.customVocaAI.launchCustomStudy('${res.meta.id}', 'dictionary')" class="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-xs font-bold cursor-pointer">📖 사전에서 보기</button>
+                </div>
+            `;
+        }
     }
 };
 

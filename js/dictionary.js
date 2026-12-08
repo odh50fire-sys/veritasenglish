@@ -169,6 +169,8 @@ class DictionaryEngine {
             countSpan.textContent = words.length;
         }
 
+        this.ensureQuickToolbar(container);
+
         container.innerHTML = '';
 
         if (words.length === 0) {
@@ -256,9 +258,20 @@ class DictionaryEngine {
                     <div class="text-sm font-semibold text-slate-800 mt-1 leading-snug">${w.meaning}</div>
 
                     ${w.example ? `
-                        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 mt-3 text-xs space-y-0.5">
-                            <div class="font-serif italic text-slate-800">"${w.example}"</div>
+                        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 mt-3 text-xs space-y-1">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="font-serif italic text-slate-800 leading-relaxed">"${this.makeExampleClickable(w.example, w.exampleMeaning || '')}"</div>
+                                <button type="button" class="shrink-0 p-1 rounded hover:bg-slate-200 text-slate-500 hover:text-blue-900 cursor-pointer" onclick="window.tts && window.tts.speak(this.dataset.ex)" data-ex="${String(w.example).replace(/"/g, '&quot;')}" title="예문 원어민 발음">
+                                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                             ${w.exampleMeaning ? `<div class="text-slate-500 text-[11px]">${w.exampleMeaning}</div>` : ''}
+                        </div>
+                    ` : ''}
+
+                    ${(window.contextSentenceHelper && window.contextSentenceHelper.getWordRelations && window.contextSentenceHelper.getWordRelations(w.word).hasConfusable) ? `
+                        <div class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[10px] font-bold text-rose-800">
+                            <span>⚖️ 혼동 어휘 주의</span>
                         </div>
                     ` : ''}
 
@@ -277,6 +290,9 @@ class DictionaryEngine {
                 </div>
 
                 <div class="flex items-center gap-1.5">
+                    <button class="px-2 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50 rounded transition-colors cursor-pointer" onclick="window.dictionaryEngine.openWordDetailModal('${w.id}')" title="다중 문맥 예문 및 혼동 어휘 상세 보기">
+                        🔍 문맥 예문
+                    </button>
                     <button class="px-2 py-1 text-[11px] text-slate-500 hover:text-blue-900 hover:bg-slate-100 rounded transition-colors cursor-pointer" onclick="window.dictionaryEngine.promptMemo('${w.id}')">
                         메모 작성
                     </button>
@@ -447,6 +463,141 @@ class DictionaryEngine {
             window.storage.setWordMemo(wordId, memo);
             this.renderWordList();
         }
+    }
+
+    ensureQuickToolbar(container) {
+        if (!container || !container.parentElement) return;
+        if (document.getElementById('dict-v2-quick-toolbar')) return;
+
+        const bar = document.createElement('div');
+        bar.id = 'dict-v2-quick-toolbar';
+        bar.className = 'mb-3 p-3 rounded-2xl bg-gradient-to-r from-slate-50 via-indigo-50/60 to-amber-50/50 border border-slate-200 flex flex-wrap items-center justify-between gap-2';
+        bar.innerHTML = `
+            <div class="flex items-center gap-2 text-xs font-serif font-bold text-slate-800">
+                <span class="px-2 py-0.5 rounded-full bg-indigo-900 text-white text-[10px] font-mono">STUDIO 2.0</span>
+                <span>통합 사전 & 문맥 예문 스튜디오</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="window.customVocaAI && window.customVocaAI.openQuickGeneratorModal()" class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-bold shadow-2xs cursor-pointer">
+                    ✨ AI 단어장 & 일괄 추가
+                </button>
+                <button type="button" onclick="window.dictionaryEngine.startFilteredStudy('flashcards')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-[11px] font-bold cursor-pointer">
+                    🃏 현재 목록 플래시카드
+                </button>
+                <button type="button" onclick="window.dictionaryEngine.startFilteredStudy('quiz')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-[11px] font-bold cursor-pointer">
+                    ⚡ 현재 목록 퀴즈
+                </button>
+            </div>
+        `;
+        container.parentElement.insertBefore(bar, container);
+    }
+
+    makeExampleClickable(sentence, koMeaning = '') {
+        const text = String(sentence || '');
+        const safeFull = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeKo = String(koMeaning || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return text.replace(/([A-Za-z][A-Za-z'-]*)/g, (m) => {
+            const safeW = m.replace(/'/g, "\\'");
+            return `<span class="cursor-pointer hover:text-indigo-700 hover:underline decoration-indigo-400 underline-offset-2" onclick="event.stopPropagation(); if(window.readingEngine && window.readingEngine.openWordInspector){ window.readingEngine.openWordInspector('${safeW}', '${safeFull}', '${safeKo}'); } else if(window.tts){ window.tts.speak('${safeW}'); }" title="클릭하면 단어 뜻·발음 확인">${m}</span>`;
+        });
+    }
+
+    startFilteredStudy(mode = 'flashcards') {
+        const words = this.getFilteredWords().slice(0, 30);
+        if (words.length === 0) {
+            alert('현재 필터 조건에 해당하는 단어가 없습니다.');
+            return;
+        }
+        if (mode === 'flashcards' && window.flashcardsEngine && typeof window.flashcardsEngine.startWithWords === 'function') {
+            window.flashcardsEngine.startWithWords(words);
+            return;
+        }
+        if (mode === 'quiz' && window.quizEngine && typeof window.quizEngine.startCustomQuiz === 'function') {
+            window.quizEngine.startCustomQuiz(words);
+            return;
+        }
+        if (window.app && typeof window.app.switchTab === 'function') {
+            window.app.switchTab(mode);
+        }
+    }
+
+    openWordDetailModal(wordId) {
+        const w = (window.storage && window.storage.words || []).find(item => item.id === wordId);
+        if (!w) return;
+
+        let modal = document.getElementById('modal-dict-word-detail');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'modal-dict-word-detail';
+            modal.className = 'fixed inset-0 z-[9962] bg-slate-950/80 flex items-center justify-center p-3 sm:p-4';
+            document.body.appendChild(modal);
+        }
+        modal.classList.remove('hidden');
+
+        const levelExamples = (window.contextSentenceHelper && typeof window.contextSentenceHelper.getLevelExamples === 'function')
+            ? window.contextSentenceHelper.getLevelExamples(w.word, w.meaning, w.partOfSpeech)
+            : (w.example ? [{ tag: '기본 예문', en: w.example, ko: w.exampleMeaning || '' }] : []);
+
+        const relations = (window.contextSentenceHelper && typeof window.contextSentenceHelper.getWordRelations === 'function')
+            ? window.contextSentenceHelper.getWordRelations(w.word)
+            : { confusables: [], hasConfusable: false };
+
+        modal.innerHTML = `
+            <div class="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">
+                <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                    <div>
+                        <div class="text-[10px] font-mono uppercase tracking-widest text-amber-300">VERITAS CONTEXT DICTIONARY</div>
+                        <div class="flex items-baseline gap-2.5 mt-0.5">
+                            <h3 class="font-serif font-black text-2xl">${w.word}</h3>
+                            <span class="text-xs font-mono text-slate-300">${w.partOfSpeech || ''}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="window.tts && window.tts.speak('${String(w.word).replace(/'/g, "\\'")}', 'en-US')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer">🇺🇸 US</button>
+                        <button type="button" onclick="window.tts && window.tts.speak('${String(w.word).replace(/'/g, "\\'")}', 'en-GB')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer">🇬🇧 UK</button>
+                        <button type="button" onclick="document.getElementById('modal-dict-word-detail').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-500 text-xs font-bold cursor-pointer">닫기</button>
+                    </div>
+                </div>
+
+                <div class="p-5 overflow-y-auto space-y-4 text-sm">
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="text-[11px] font-bold text-slate-500 mb-1">핵심 의미</div>
+                        <div class="text-base font-bold text-slate-900">${w.meaning}</div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="text-xs font-serif font-bold text-slate-800">📖 레벨·상황별 문맥 예문 (단어 클릭 시 사전 연동)</div>
+                        ${levelExamples.map(ex => `
+                            <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px] font-bold">${ex.tag}</span>
+                                    <button type="button" onclick="window.tts && window.tts.speak(this.dataset.ex)" data-ex="${String(ex.en).replace(/"/g, '&quot;')}" class="text-xs text-indigo-700 hover:underline font-bold cursor-pointer">🔊 예문 듣기</button>
+                                </div>
+                                <div class="font-serif text-slate-900 leading-relaxed">${this.makeExampleClickable(ex.en, ex.ko)}</div>
+                                ${ex.ko ? `<div class="text-xs text-slate-600">${ex.ko}</div>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    ${relations.hasConfusable ? `
+                        <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-1.5">
+                            <div class="text-xs font-bold text-rose-900">⚖️ 혼동 어휘 비교</div>
+                            ${relations.confusables.slice(0, 2).map(p => `
+                                <div class="text-xs text-rose-800">
+                                    <strong>${p.wordA || p.a}</strong> (${p.meaningA || ''}) ↔ <strong>${p.wordB || p.b}</strong> (${p.meaningB || ''})
+                                    ${p.tip ? `<div class="text-[11px] text-rose-700 mt-0.5">💡 ${p.tip}</div>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+
+                    <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+                        <button type="button" onclick="window.dictionaryEngine.markAsForgotten('${w.id}'); document.getElementById('modal-dict-word-detail').classList.add('hidden')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer">⚡ 오늘 복습 큐로 승격</button>
+                        <button type="button" onclick="window.dictionaryEngine.promptMemo('${w.id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">📝 메모 편집</button>
+                    </div>
+                </div>
+            </div>
+        `;
     }
 }
 

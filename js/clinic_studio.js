@@ -584,6 +584,13 @@
                             </button>
                         </div>
 
+                        ${this.currentMode === 'grammar' && this.currentScope === 'single' ? `
+                        <button type="button" onclick="window.clinicStudioEngine.openInteractiveUnit()"
+                            class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-serif font-bold text-xs flex items-center gap-1 shadow-xs transition-all cursor-pointer">
+                            <span>⚡ 인터랙티브 퀴즈 풀기</span>
+                        </button>
+                        ` : ''}
+
                         <!-- 인쇄 버튼 -->
                         <button type="button" onclick="window.clinicStudioEngine.printPaper()" 
                             class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-serif font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer">
@@ -2017,6 +2024,15 @@
                     </div>
                 </div>
             `;
+        }
+
+        openInteractiveUnit() {
+            const unitNo = this.currentUnitNo || 1;
+            const lvl = this.currentLevelCode || 'lv1';
+            this.close();
+            if (window.grammarClinicEngine && typeof window.grammarClinicEngine.openClinicModal === 'function') {
+                window.grammarClinicEngine.openClinicModal(unitNo, lvl);
+            }
         }
     }
 
