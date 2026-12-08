@@ -1,9 +1,8 @@
 /**
- * Veritas English Service Worker (v1.0)
- * - 오프라인 완벽 지원: 앱 셸 및 핵심 학습 데이터 캐싱
- * - Stale-While-Revalidate 전략으로 빠른 로딩 및 최신화 동시 지원
+ * Veritas English Service Worker (v2.0)
+ * - 온라인 시 Network-First로 최신 코드 즉시 반영, 오프라인 시 캐시 폴백으로 100% 동작
  */
-const CACHE_NAME = 'veritas-english-v20261208';
+const CACHE_NAME = 'veritas-english-v20261208_v3';
 
 const CORE_ASSETS = [
   './',
@@ -61,18 +60,14 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      const fetchPromise = fetch(req)
-        .then((networkRes) => {
-          if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
-            const copy = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return networkRes;
-        })
-        .catch(() => cached);
-
-      return cached || fetchPromise;
-    })
+    fetch(req)
+      .then((networkRes) => {
+        if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
+          const copy = networkRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return networkRes;
+      })
+      .catch(() => caches.match(req))
   );
 });

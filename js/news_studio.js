@@ -863,3 +863,16 @@ class VeritasNewsStudio {
 }
 
 window.newsStudio = new VeritasNewsStudio();
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (window.newsStudio) {
+        window.newsStudio.renderCatalog();
+    }
+    document.querySelectorAll('[data-tab="news"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            setTimeout(() => {
+                if (window.newsStudio) window.newsStudio.renderCatalog();
+            }, 0);
+        });
+    });
+});
