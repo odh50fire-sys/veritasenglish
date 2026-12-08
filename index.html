@@ -96,6 +96,9 @@
                     <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="ebook">
                         <span class="flex items-center gap-1"><i data-lucide="book-marked" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-amber-600 shrink-0"></i> e-Book 도서관</span>
                     </button>
+                    <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="news">
+                        <span class="flex items-center gap-1"><i data-lucide="newspaper" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-rose-600 shrink-0"></i> 뉴스&amp;신문실</span>
+                    </button>
                     <button class="nav-tab-btn whitespace-nowrap px-1.5 xl:px-2.5 py-1.5 text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors border-b-2 border-transparent" data-tab="expressions">
                         <span class="flex items-center gap-1"><i data-lucide="sparkles" class="w-3.5 h-3.5 xl:w-4 xl:h-4 text-amber-600 shrink-0"></i> 원어민 표현</span>
                     </button>
@@ -151,6 +154,7 @@
             <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1 rounded bg-slate-100" data-tab="grammar">📗 문법클리닉</button>
             <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1 rounded bg-slate-100" data-tab="reading">🎓 내신대비</button>
             <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1 rounded bg-slate-100" data-tab="ebook">📚 e-Book도서관</button>
+            <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1 rounded bg-slate-100" data-tab="news">📺 뉴스&amp;신문실</button>
             <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1 rounded bg-slate-100" data-tab="expressions">💡 원어민표현</button>
             <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1 rounded bg-slate-100" data-tab="dictionary">📖 단어사전</button>
             <button class="nav-tab-btn whitespace-nowrap px-2.5 py-1 rounded bg-slate-100" data-tab="planner">📅 학습플래너</button>
@@ -2079,10 +2083,6 @@
                     class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-serif font-semibold text-xs border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer">
                     <span>🏛️ 서술형 영작 클리닉 (80선)</span>
                 </button>
-                <button id="btn-subtab-reading-news" type="button" onclick="window.app.switchReadingSubTab('news')" 
-                    class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-serif font-semibold text-xs border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer">
-                    <span>📺 베리타스 뉴스·신문실 (40편)</span>
-                </button>
             </div>
 
             <!-- 서브뷰 1: 70선 독해 지문 & 문항 -->
@@ -2629,11 +2629,13 @@
             <div id="subview-reading-writing" class="hidden space-y-6">
                 <div id="writing-clinic-studio-container"></div>
             </div>
+        </section>
 
-            <!-- 서브뷰 5: 자체 제작 영어 뉴스 방송 & 영자 신문실 -->
-            <div id="subview-reading-news" class="hidden space-y-6">
-                <div id="news-studio-catalog-container"></div>
-            </div>
+        <!-- ------------------------------------------------------------------
+             TAB: 베리타스 뉴스&신문실 (Veritas World News & Times Studio)
+             ------------------------------------------------------------------ -->
+        <section id="tab-news" class="tab-content hidden space-y-6">
+            <div id="news-studio-catalog-container"></div>
         </section>
 
         <!-- ======================================================================
@@ -4188,7 +4190,7 @@
     <!-- ======================================================================
          내신 독해 지문 단어 인스펙터 & 단어 사전 추가 모달 (Word Inspector Modal)
          ====================================================================== -->
-    <div id="modal-reading-word-inspector" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div id="modal-reading-word-inspector" class="fixed inset-0 z-[9995] bg-slate-900/50 backdrop-blur-xs hidden flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <!-- 헤더: 표제어 및 닫기 -->
             <div class="flex items-start justify-between">
@@ -4717,7 +4719,7 @@
     <script src="data/confusable_words_data.js?v=20261208_v1"></script>
     <script src="data/writing_clinic_prompts.js?v=20261208_v1"></script>
     <script src="data/ai_roleplay_scenarios.js?v=20261208_v1"></script>
-    <script src="js/news_studio.js?v=20261208_v1"></script>
+    <script src="js/news_studio.js?v=20261208_v2"></script>
     <script src="js/confusable_words.js?v=20261208_v1"></script>
     <script src="js/season_sprint.js?v=20261208_v1"></script>
     <script src="js/writing_clinic_studio.js?v=20261208_v1"></script>

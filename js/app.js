@@ -733,6 +733,10 @@ class AppController {
             if (window.ebookEngine) {
                 window.ebookEngine.init();
             }
+        } else if (tabName === 'news') {
+            if (window.newsStudio) {
+                window.newsStudio.renderCatalog();
+            }
         } else if (tabName === 'planner') {
             if (window.plannerEngine) {
                 window.plannerEngine.currentDayBookFilter = 'all';
@@ -802,19 +806,16 @@ class AppController {
         const scramView = document.getElementById('subview-reading-scramble');
         const examView = document.getElementById('subview-reading-exam');
         const writingView = document.getElementById('subview-reading-writing');
-        const newsView = document.getElementById('subview-reading-news');
 
         const passBtn = document.getElementById('btn-subtab-reading-passages');
         const scramBtn = document.getElementById('btn-subtab-reading-scramble');
         const examBtn = document.getElementById('btn-subtab-reading-exam');
         const writingBtn = document.getElementById('btn-subtab-reading-writing');
-        const newsBtn = document.getElementById('btn-subtab-reading-news');
 
         if (passView) passView.classList.toggle('hidden', mode !== 'passages');
         if (scramView) scramView.classList.toggle('hidden', mode !== 'scramble');
         if (examView) examView.classList.toggle('hidden', mode !== 'exam');
         if (writingView) writingView.classList.toggle('hidden', mode !== 'writing');
-        if (newsView) newsView.classList.toggle('hidden', mode !== 'news');
 
         const activeCls = 'px-4 py-2 rounded-xl bg-slate-900 text-white font-serif font-bold text-xs shadow-xs flex items-center gap-1.5 transition-all cursor-pointer';
         const inactiveCls = 'px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-serif font-semibold text-xs border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer';
@@ -823,7 +824,6 @@ class AppController {
         if (scramBtn) scramBtn.className = (mode === 'scramble') ? activeCls : inactiveCls;
         if (examBtn) examBtn.className = (mode === 'exam') ? activeCls : inactiveCls;
         if (writingBtn) writingBtn.className = (mode === 'writing') ? activeCls : inactiveCls;
-        if (newsBtn) newsBtn.className = (mode === 'news') ? activeCls : inactiveCls;
 
         if (mode === 'passages' && window.readingEngine) {
             window.readingEngine.render();
@@ -833,8 +833,6 @@ class AppController {
             window.examStudio.render();
         } else if (mode === 'writing' && window.writingClinicStudio) {
             window.writingClinicStudio.render();
-        } else if (mode === 'news' && window.newsStudio) {
-            window.newsStudio.renderCatalog();
         }
         if (window.lucide) window.lucide.createIcons();
     }

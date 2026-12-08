@@ -1,7 +1,7 @@
 /**
- * Veritas English — 자체 제작 영어 뉴스 방송 & 영자 신문 스튜디오 (v1.0)
- * - Step 1: 인앱 베리타스 뉴스 방송 플레이어 (16:9 뉴스 스튜디오 · 속보 티커 · SVG 슬라이드 · 앵커 TTS & 싱크 자막)
- * - Step 2: Veritas Times 정통 영자 신문 정독 + 시사 어휘 원클릭 저장 + 3줄 배경지식 카드
+ * Veritas English — 자체 제작 영어 뉴스 방송 & 영자 신문 스튜디오 (v2.0)
+ * - Step 1: 자체 제작 16:9 실시간 애니메이션 뉴스 방송 플레이어 (HTML5 Canvas 원어민 앵커 립싱크 + 뉴스 자료 그래픽 + 속보 티커 + 클릭형 단어 자막)
+ * - Step 2: Veritas Times 정통 영자 신문 정독 (본문 단어 클릭 시 독해지문/e-Book과 동일한 단어 뜻 인스펙터 연동) + 3줄 배경지식 카드
  * - Step 3: 내용 이해 퀴즈 3문항 & 1분 앵커 요약 스피킹 (+45 EXP & SRS 연동)
  */
 
@@ -19,8 +19,12 @@ class VeritasNewsStudio {
         this.subtitleKoOn = true;
         this.quizAnswers = {};
         this.showAnchorModel = false;
-        this.summaryMicResult = null;
         this.playbackSessionId = 0;
+
+        // 16:9 Canvas 애니메이션 루프 상태
+        this.animFrameId = null;
+        this.animStartTime = performance.now();
+        this.tickerOffset = 0;
     }
 
     getArticles() {
@@ -61,6 +65,24 @@ class VeritasNewsStudio {
         return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ');
     }
 
+    /**
+     * 독해지문 & e-Book 도서관과 동일한 클릭형 단어 뜻 인스펙터 연동
+     */
+    makeWordsClickable(text, fullSentenceEn = '', fullSentenceKo = '') {
+        if (!text) return '';
+        const safeEn = String(fullSentenceEn || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        const safeKo = String(fullSentenceKo || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        const tokens = String(text).split(/(\s+|[.,!?;:"'()\[\]{}]+)/);
+        return tokens.map(token => {
+            const clean = token.replace(/[^a-zA-Z'-]/g, '').trim();
+            if (clean && clean.length > 1) {
+                const safeWord = clean.replace(/'/g, "\\'");
+                return `<span class="cursor-pointer hover:text-amber-500 hover:underline decoration-amber-400 underline-offset-2 transition-colors active:scale-95" title="클릭하면 단어 뜻·발음·예문 확인" onclick="event.stopPropagation(); window.readingEngine && window.readingEngine.openWordInspector('${safeWord}', '${safeEn}', '${safeKo}')">${this.esc(token)}</span>`;
+            }
+            return this.esc(token);
+        }).join('');
+    }
+
     setCategory(cat) {
         this.activeCategory = cat || 'all';
         this.renderCatalog();
@@ -98,19 +120,19 @@ class VeritasNewsStudio {
         container.innerHTML = `
             <div class="space-y-5">
                 <!-- 상단 배너 -->
-                <div class="p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white border border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white border border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <div class="flex items-center gap-2 mb-1">
                             <span class="px-2 py-0.5 rounded bg-rose-600 text-white font-mono text-[10px] font-black tracking-wider">VERITAS BROADCAST &amp; TIMES</span>
                             <span class="text-xs font-mono text-amber-300">총 ${all.length}편 자체 제작 완비 • 완독 ${doneIds.length}편</span>
                         </div>
-                        <h3 class="font-serif font-black text-lg sm:text-xl">📺 베리타스 영어 뉴스 방송 &amp; 영자 신문 아카이브</h3>
-                        <p class="text-xs text-slate-300 mt-1">직접 제작한 원어민 뉴스 브리핑 영상을 시청하고, Veritas Times 기사 정독으로 시사 어휘와 배경지식을 동시에 쌓으세요.</p>
+                        <h2 class="font-serif font-black text-xl sm:text-2xl">📺 베리타스 뉴스&amp;신문실 (Veritas World News)</h2>
+                        <p class="text-xs text-slate-300 mt-1">원어민 앵커의 영어 뉴스 방송 영상을 시청하고, Veritas Times 영자 신문 속 단어를 클릭해 뜻을 바로 확인하며 시사 배경지식을 쌓으세요.</p>
                     </div>
                     <div class="relative w-full md:w-64 shrink-0">
                         <input type="text" value="${this.esc(this.searchQuery)}" placeholder="뉴스 주제·시사 어휘 검색..."
                             oninput="window.newsStudio.setSearch(this.value)"
-                            class="w-full px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder-slate-400 outline-none focus:border-amber-400">
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder-slate-400 outline-none focus:border-amber-400">
                     </div>
                 </div>
 
@@ -149,7 +171,7 @@ class VeritasNewsStudio {
                                     </div>
                                 </div>
                                 <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                                    <span class="text-[11px] text-slate-400">📺 방송 4컷 · 📰 신문 · 🧠 퀴즈</span>
+                                    <span class="text-[11px] text-slate-400">📺 앵커 영상 · 📰 신문 · 💡 단어클릭</span>
                                     <button type="button" onclick="window.newsStudio.openArticle('${a.id}')"
                                         class="px-3.5 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-serif font-bold cursor-pointer shadow-xs">
                                         📺 방송 시청 &amp; 신문 읽기 →
@@ -174,12 +196,12 @@ class VeritasNewsStudio {
         this.subtitleKoOn = true;
         this.quizAnswers = {};
         this.showAnchorModel = false;
-        this.summaryMicResult = null;
         this.renderModal();
     }
 
     closeModal() {
         this.stopBroadcast();
+        this.stopCanvasLoop();
         const m = document.getElementById('modal-veritas-news');
         if (m) m.remove();
         document.body.style.overflow = '';
@@ -190,6 +212,287 @@ class VeritasNewsStudio {
         this.playbackSessionId++;
         this.isPlaying = false;
         if (window.tts && typeof window.tts.stop === 'function') window.tts.stop();
+    }
+
+    stopCanvasLoop() {
+        if (this.animFrameId) {
+            cancelAnimationFrame(this.animFrameId);
+            this.animFrameId = null;
+        }
+    }
+
+    startCanvasLoop() {
+        this.stopCanvasLoop();
+        const renderFrame = (now) => {
+            const canvas = document.getElementById('news-broadcast-canvas');
+            if (!canvas || this.currentStep !== 1 || !this.currentArticle) {
+                this.animFrameId = null;
+                return;
+            }
+            this.drawNewsBroadcastFrame(canvas, now);
+            this.animFrameId = requestAnimationFrame(renderFrame);
+        };
+        this.animFrameId = requestAnimationFrame(renderFrame);
+    }
+
+    /**
+     * 실시간 16:9 원어민 뉴스 앵커 방송 영상 렌더링 (HTML5 Canvas)
+     */
+    drawNewsBroadcastFrame(canvas, now) {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const W = canvas.width;
+        const H = canvas.height;
+        const t = (now - this.animStartTime) / 1000;
+        const art = this.currentArticle;
+        const segs = art.segments || [];
+        const seg = segs[this.currentSegmentIdx] || segs[0] || {};
+
+        // 1. 뉴스 스튜디오 배경 그라데이션
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, '#070D1F');
+        bgGrad.addColorStop(0.55, '#0F224A');
+        bgGrad.addColorStop(1, '#091128');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // 스튜디오 세계지도 그리드 패턴
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.08)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < W; gx += 44) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+        }
+        for (let gy = 0; gy < H; gy += 44) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+        }
+
+        // 스튜디오 뒤쪽 네온 아크 라인
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.16)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(W * 0.28, H * 0.62, 185, Math.PI, 0);
+        ctx.stroke();
+
+        // 2. 좌측 원어민 뉴스 앵커 캐릭터 (호흡 + 고개 끄덕임 + 눈 깜빡임 + 실시간 립싱크)
+        const ax = W * 0.27;
+        const breathe = Math.sin(t * 2.2) * (this.isPlaying ? 3.2 : 1.5);
+        const headTilt = this.isPlaying ? Math.sin(t * 3.8) * 0.035 : 0;
+        const ay = H * 0.56 + breathe;
+
+        // 앵커 뒤 스튜디오 후광
+        const glow = ctx.createRadialGradient(ax, ay - 40, 20, ax, ay - 40, 165);
+        glow.addColorStop(0, 'rgba(59, 130, 246, 0.25)');
+        glow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W * 0.55, H);
+
+        // 정장 어깨/상체
+        ctx.save();
+        ctx.fillStyle = '#1E293B';
+        ctx.beginPath();
+        ctx.moveTo(ax - 108, H - 62);
+        ctx.quadraticCurveTo(ax - 95, ay + 22, ax - 36, ay + 14);
+        ctx.lineTo(ax + 36, ay + 14);
+        ctx.quadraticCurveTo(ax + 95, ay + 22, ax + 108, H - 62);
+        ctx.closePath();
+        ctx.fill();
+
+        // 흰 셔츠 브이넥 & 네이비/골드 넥타이
+        ctx.fillStyle = '#F8FAFC';
+        ctx.beginPath();
+        ctx.moveTo(ax - 28, ay + 14);
+        ctx.lineTo(ax, ay + 78);
+        ctx.lineTo(ax + 28, ay + 14);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#B91C1C';
+        ctx.beginPath();
+        ctx.moveTo(ax - 7, ay + 24);
+        ctx.lineTo(ax + 7, ay + 24);
+        ctx.lineTo(ax + 11, ay + 85);
+        ctx.lineTo(ax, ay + 98);
+        ctx.lineTo(ax - 11, ay + 85);
+        ctx.closePath();
+        ctx.fill();
+
+        // 목
+        ctx.fillStyle = '#F1C29B';
+        ctx.fillRect(ax - 16, ay - 16, 32, 34);
+
+        // 머리 & 표정 (회전 중심)
+        ctx.translate(ax, ay - 58);
+        ctx.rotate(headTilt);
+
+        // 헤어 뒤쪽
+        ctx.fillStyle = '#1E1B18';
+        ctx.beginPath();
+        ctx.arc(0, -14, 52, Math.PI * 0.9, Math.PI * 2.1);
+        ctx.fill();
+
+        // 얼굴 윤곽
+        ctx.fillStyle = '#F7CFAF';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 44, 53, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 앞머리 스타일링
+        ctx.fillStyle = '#29221E';
+        ctx.beginPath();
+        ctx.moveTo(-45, -14);
+        ctx.quadraticCurveTo(-20, -64, 24, -52);
+        ctx.quadraticCurveTo(47, -40, 44, -10);
+        ctx.quadraticCurveTo(18, -32, -8, -28);
+        ctx.quadraticCurveTo(-30, -26, -45, -14);
+        ctx.fill();
+
+        // 눈썹
+        ctx.strokeStyle = '#29221E';
+        ctx.lineWidth = 2.8;
+        const browLift = this.isPlaying ? Math.sin(t * 4.5) * 1.6 : 0;
+        ctx.beginPath();
+        ctx.moveTo(-24, -15 - browLift); ctx.quadraticCurveTo(-15, -19 - browLift, -7, -15 - browLift);
+        ctx.moveTo(7, -15 - browLift); ctx.quadraticCurveTo(15, -19 - browLift, 24, -15 - browLift);
+        ctx.stroke();
+
+        // 눈 (주기적으로 자연스럽게 깜빡임)
+        const blinkCycle = t % 3.6;
+        const isBlinking = blinkCycle > 3.45;
+        ctx.fillStyle = '#0F172A';
+        if (isBlinking) {
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-22, -4); ctx.lineTo(-9, -4);
+            ctx.moveTo(9, -4); ctx.lineTo(22, -4);
+            ctx.stroke();
+        } else {
+            ctx.beginPath(); ctx.arc(-15, -4, 4.3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(15, -4, 4.3, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(-13.8, -5.5, 1.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(16.2, -5.5, 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 코
+        ctx.strokeStyle = '#D9A179';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(-3, 10); ctx.lineTo(3, 12); ctx.stroke();
+
+        // 입 (재생 중일 때 실제 발화 리듬처럼 립싱크 애니메이션!)
+        const mouthOpen = this.isPlaying
+            ? (2.5 + Math.abs(Math.sin(t * 11.5) * 6.5 + Math.sin(t * 17.3) * 3.5))
+            : 1.5;
+        ctx.fillStyle = '#7F1D1D';
+        ctx.beginPath();
+        ctx.ellipse(0, 25, this.isPlaying ? 10 + Math.sin(t * 9) * 2 : 9, mouthOpen, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (mouthOpen > 4) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(-6, 20.5, 12, 3);
+        }
+
+        // 방송용 핀/헤드셋 마이크
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(-43, 6); ctx.quadraticCurveTo(-30, 26, -12, 27); ctx.stroke();
+        ctx.fillStyle = '#F59E0B';
+        ctx.beginPath(); ctx.arc(-11, 27, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // 뉴스 데스크 (하단)
+        const deskGrad = ctx.createLinearGradient(0, H - 78, 0, H - 40);
+        deskGrad.addColorStop(0, '#1E3A8A');
+        deskGrad.addColorStop(1, '#0F172A');
+        ctx.fillStyle = deskGrad;
+        ctx.fillRect(0, H - 78, W, 38);
+        ctx.fillStyle = '#FBBF24';
+        ctx.fillRect(0, H - 78, W, 3);
+
+        // 3. 우측 뉴스 인포그래픽 리포트 화면 (Picture-in-Picture TV 패널)
+        const px = W * 0.50;
+        const py = 54;
+        const pw = W * 0.46;
+        const ph = H - 150;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, ph, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        // 패널 상단 바
+        ctx.fillStyle = '#1D4ED8';
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, 36, [16, 16, 0, 0]);
+        ctx.fill();
+
+        ctx.fillStyle = '#FDE68A';
+        ctx.font = 'bold 13px monospace';
+        ctx.fillText(`REPORT ${this.currentSegmentIdx + 1}/${segs.length} • ${(seg.slideTitle || 'BRIEFING').toUpperCase()}`, px + 16, py + 23);
+
+        // 아이콘 & 핵심 수치
+        ctx.font = '44px sans-serif';
+        ctx.fillText(seg.slideIcon || '🌍', px + 22, py + 94);
+
+        ctx.fillStyle = '#93C5FD';
+        ctx.font = '900 32px monospace';
+        ctx.fillText(seg.slideStat || 'LIVE REPORT', px + 84, py + 92);
+
+        // 뉴스 헤드라인 요약
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = 'bold 16px sans-serif';
+        this.wrapCanvasText(ctx, art.headline || '', px + 18, py + 132, pw - 36, 22, 3);
+
+        // 오디오 스펙트럼 비주얼라이저 막대
+        const barBaseY = py + ph - 22;
+        for (let i = 0; i < 18; i++) {
+            const bh = this.isPlaying ? (6 + Math.abs(Math.sin(t * 8 + i * 0.7)) * 26) : 5;
+            ctx.fillStyle = this.isPlaying ? '#FBBF24' : 'rgba(148,163,184,0.35)';
+            ctx.fillRect(px + 18 + i * 16, barBaseY - bh, 10, bh);
+        }
+
+        // 4. 좌측 상단 LIVE / 방송국 배지
+        ctx.fillStyle = this.isPlaying ? '#DC2626' : '#475569';
+        ctx.beginPath(); ctx.roundRect(18, 16, 82, 26, 6); ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText(this.isPlaying ? '● ON AIR' : '❚❚ STANDBY', 26, 33);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.beginPath(); ctx.roundRect(108, 16, 188, 26, 6); ctx.fill();
+        ctx.fillStyle = '#FCD34D';
+        ctx.fillText('VERITAS WORLD NEWS', 120, 33);
+
+        // 5. 최하단 속보 스크롤 티커
+        ctx.fillStyle = '#881337';
+        ctx.fillRect(0, H - 40, W, 40);
+        const tickerText = `⚡ ${art.ticker || art.headline}   •   VERITAS TIMES EDITION   •   `;
+        ctx.font = 'bold 14px monospace';
+        const tw = ctx.measureText(tickerText).width;
+        this.tickerOffset = (this.tickerOffset + (this.isPlaying ? 1.4 : 0.7)) % tw;
+        ctx.fillStyle = '#FEF3C7';
+        ctx.fillText(tickerText + tickerText, -this.tickerOffset, H - 15);
+    }
+
+    wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
+        const words = String(text || '').split(' ');
+        let line = '';
+        let lineCount = 0;
+        for (let n = 0; n < words.length; n++) {
+            const testLine = line + words[n] + ' ';
+            if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+                ctx.fillText(line.trim(), x, y);
+                line = words[n] + ' ';
+                y += lineHeight;
+                lineCount++;
+                if (lineCount >= maxLines - 1) break;
+            } else {
+                line = testLine;
+            }
+        }
+        ctx.fillText(line.trim(), x, y);
     }
 
     togglePlayBroadcast() {
@@ -283,7 +586,7 @@ class VeritasNewsStudio {
                     total: 100,
                     wordCount: (this.currentArticle.vocab || []).length,
                     accuracy: 100,
-                    actionTab: 'reading'
+                    actionTab: 'news'
                 });
             }
             if (typeof window.storage.addExp === 'function') {
@@ -326,65 +629,38 @@ class VeritasNewsStudio {
         if (this.currentStep === 1) {
             contentHtml = `
                 <div class="space-y-4">
-                    <!-- 16:9 자체 제작 베리타스 뉴스 스튜디오 플레이어 -->
+                    <!-- 자체 제작 16:9 원어민 뉴스 앵커 방송 비디오 플레이어 -->
                     <div class="rounded-2xl overflow-hidden bg-slate-950 border border-slate-700 shadow-xl text-white">
-                        <!-- 상단 방송국 바 -->
-                        <div class="px-4 py-2 bg-gradient-to-r from-rose-900 via-slate-900 to-blue-950 flex items-center justify-between text-[11px] font-mono border-b border-white/10">
-                            <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded bg-rose-600 text-white font-black flex items-center gap-1">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-white ${this.isPlaying ? 'animate-ping' : ''}"></span>
-                                    LIVE BROADCAST
-                                </span>
-                                <span class="text-amber-300 font-bold">VERITAS WORLD NEWS</span>
-                            </div>
-                            <span class="text-slate-300">SEGMENT ${this.currentSegmentIdx + 1} / ${segs.length}</span>
+                        <div class="relative w-full aspect-video max-h-[360px] bg-slate-950 flex items-center justify-center">
+                            <canvas id="news-broadcast-canvas" width="840" height="420" class="w-full h-full object-contain"></canvas>
                         </div>
 
-                        <!-- 메인 뉴스 화면 (앵커 + 자료 인포그래픽 슬라이드) -->
-                        <div class="p-5 sm:p-6 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-950 grid grid-cols-1 md:grid-cols-3 gap-4 items-center min-h-[210px]">
-                            <!-- 좌측: 뉴스 앵커 & 파형 -->
-                            <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/5 border border-white/10 text-center space-y-2">
-                                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center text-3xl shadow-lg border-2 border-amber-200">
-                                    🎙️
-                                </div>
-                                <div class="text-xs font-serif font-bold text-white">Veritas News Anchor</div>
-                                <div class="flex items-end gap-1 h-4">
-                                    ${[10, 16, 8, 14, 11, 15, 9].map((h, i) => `
-                                        <span class="w-1 rounded-full bg-amber-400 transition-all ${this.isPlaying ? 'animate-pulse' : 'opacity-40'}" style="height:${this.isPlaying ? h : 4}px; animation-delay:${i * 80}ms"></span>
-                                    `).join('')}
-                                </div>
+                        <!-- 실시간 방송 자막 패널 (클릭 시 단어 뜻 인스펙터 팝업!) -->
+                        <div class="p-4 bg-slate-900/95 border-t border-slate-800 space-y-1.5">
+                            <div class="flex items-center justify-between text-[10px] font-mono text-amber-300">
+                                <span>💬 실시간 앵커 자막 (문장 속 단어를 클릭하면 뜻이 바로 나옵니다!)</span>
+                                <span>PART ${this.currentSegmentIdx + 1} / ${segs.length}</span>
                             </div>
-
-                            <!-- 우측: 보도 자료 슬라이드 카드 -->
-                            <div class="md:col-span-2 p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-blue-400/30 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[11px] font-mono font-bold text-amber-300 uppercase">📊 ${this.esc(activeSeg.slideTitle || 'News Briefing')}</span>
-                                    <span class="text-2xl">${activeSeg.slideIcon || '🌍'}</span>
-                                </div>
-                                <div class="font-mono font-black text-2xl sm:text-3xl text-blue-300">${this.esc(activeSeg.slideStat || 'KEY REPORT')}</div>
-                                <div class="pt-2 border-t border-white/10 space-y-1.5">
-                                    ${this.subtitleEnOn ? `<p class="font-serif text-sm sm:text-base text-white leading-relaxed">${this.esc(activeSeg.en)}</p>` : '<p class="text-xs text-slate-400 italic">[🙈 영어 자막 OFF — 앵커 음성을 집중해서 들어보세요]</p>'}
-                                    ${this.subtitleKoOn ? `<p class="text-xs text-slate-300">${this.esc(activeSeg.ko)}</p>` : ''}
-                                </div>
-                            </div>
+                            ${this.subtitleEnOn
+                                ? `<p class="font-serif text-sm sm:text-base text-white leading-relaxed">${this.makeWordsClickable(activeSeg.en, activeSeg.en, activeSeg.ko)}</p>`
+                                : `<p class="text-xs text-slate-400 italic">[🙈 영어 자막 OFF — 앵커 음성을 집중해서 들어보세요]</p>`
+                            }
+                            ${this.subtitleKoOn ? `<p class="text-xs text-slate-300">${this.esc(activeSeg.ko)}</p>` : ''}
                         </div>
 
-                        <!-- 하단 속보 티커 & 컨트롤 -->
-                        <div class="px-4 py-2 bg-rose-950/90 border-t border-rose-800/60 text-[11px] font-mono text-amber-200 truncate">
-                            ⚡ ${this.esc(art.ticker || art.headline)}
-                        </div>
-                        <div class="px-4 py-3 bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <!-- 방송 플레이어 컨트롤 바 -->
+                        <div class="px-4 py-3 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div class="flex flex-wrap items-center gap-2">
                                 <button type="button" onclick="window.newsStudio.togglePlayBroadcast()"
                                     class="px-4 py-1.5 rounded-xl font-bold cursor-pointer ${this.isPlaying ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-amber-400 hover:bg-amber-300 text-slate-950'}">
-                                    ${this.isPlaying ? '⏸ 일시정지' : '▶ 전체 뉴스 방송 재생'}
+                                    ${this.isPlaying ? '⏸ 일시정지' : '▶ 뉴스 방송 재생'}
                                 </button>
                                 <button type="button" onclick="window.newsStudio.subtitleEnOn=!window.newsStudio.subtitleEnOn; window.newsStudio.renderModalBody()"
-                                    class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${this.subtitleEnOn ? 'bg-blue-600 text-white' : 'bg-slate-700 text-slate-300'}">
+                                    class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${this.subtitleEnOn ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">
                                     ${this.subtitleEnOn ? '💬 영어 자막 ON' : '🙈 자막 OFF'}
                                 </button>
                                 <button type="button" onclick="window.newsStudio.subtitleKoOn=!window.newsStudio.subtitleKoOn; window.newsStudio.renderModalBody()"
-                                    class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${this.subtitleKoOn ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'}">
+                                    class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${this.subtitleKoOn ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}">
                                     ${this.subtitleKoOn ? '🇰🇷 해석 ON' : '해석 OFF'}
                                 </button>
                             </div>
@@ -405,17 +681,17 @@ class VeritasNewsStudio {
                         </div>
                     </div>
 
-                    <!-- 구간별 앵커 리포트 목록 -->
+                    <!-- 구간별 앵커 리포트 점프 카드 -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         ${segs.map((s, i) => `
-                            <button type="button" onclick="window.newsStudio.playSingleSegment(${i})"
+                            <div onclick="window.newsStudio.playSingleSegment(${i})"
                                 class="p-3 rounded-xl border text-left transition-all cursor-pointer ${i === this.currentSegmentIdx ? 'bg-blue-50 border-blue-900 ring-1 ring-blue-900' : 'bg-white border-slate-200 hover:bg-slate-50'}">
                                 <div class="flex items-center justify-between text-[11px] font-mono font-bold mb-1">
                                     <span class="text-blue-900">${s.slideIcon || '📰'} Part ${i + 1}: ${this.esc(s.slideTitle)}</span>
-                                    <span class="text-amber-700">🔊 듣기</span>
+                                    <span class="text-amber-700">🔊 재생</span>
                                 </div>
                                 <div class="text-xs text-slate-700 line-clamp-2">${this.subtitleEnOn ? this.esc(s.en) : '(자막 숨김 상태)'}</div>
-                            </button>
+                            </div>
                         `).join('')}
                     </div>
                 </div>
@@ -423,19 +699,19 @@ class VeritasNewsStudio {
         } else if (this.currentStep === 2) {
             contentHtml = `
                 <div class="space-y-5">
-                    <!-- Veritas Times 정통 영자 신문 지면 -->
+                    <!-- Veritas Times 정통 영자 신문 지면 (단어 클릭 뜻 조회 지원!) -->
                     <div class="bg-[#FDFBF7] border-2 border-slate-800 rounded-xl p-5 sm:p-7 shadow-sm space-y-4">
                         <div class="border-b-2 border-slate-900 pb-3 text-center">
                             <div class="text-[10px] font-mono tracking-[0.25em] text-slate-500 uppercase font-bold">THE VERITAS TIMES • GLOBAL STUDENT EDITION</div>
-                            <h2 class="font-serif font-black text-xl sm:text-2xl text-slate-950 mt-1">${this.esc(art.headline)}</h2>
+                            <h2 class="font-serif font-black text-xl sm:text-2xl text-slate-950 mt-1">${this.makeWordsClickable(art.headline, art.headline, art.headlineKo)}</h2>
                             <div class="text-xs font-bold text-blue-900 mt-1">${this.esc(art.headlineKo)}</div>
-                            <div class="text-[11px] font-mono text-slate-500 mt-1">${this.esc(art.byline)} • ${this.esc(art.dateLabel || '')}</div>
+                            <div class="text-[11px] font-mono text-slate-500 mt-1">${this.esc(art.byline)} • ${this.esc(art.dateLabel || '')} • 💡 지문 속 단어를 클릭하면 뜻이 나옵니다</div>
                         </div>
 
-                        <div class="space-y-3 text-sm leading-relaxed text-slate-900 font-serif">
+                        <div class="space-y-3 text-sm sm:text-[15px] leading-relaxed text-slate-900 font-serif">
                             ${segs.map(s => `
-                                <div class="p-3 rounded-lg bg-white/80 border border-stone-200 space-y-1">
-                                    <p>${this.esc(s.en)}</p>
+                                <div class="p-3.5 rounded-lg bg-white/90 border border-stone-200 space-y-1.5">
+                                    <p>${this.makeWordsClickable(s.en, s.en, s.ko)}</p>
                                     <p class="text-xs font-sans text-slate-600">${this.esc(s.ko)}</p>
                                 </div>
                             `).join('')}
@@ -527,7 +803,7 @@ class VeritasNewsStudio {
                         </div>
                         ${this.showAnchorModel && art.anchorSummaryModel ? `
                             <div class="p-3 rounded-xl bg-white/10 border border-white/15 space-y-1">
-                                <div class="font-serif text-sm text-amber-200">"${this.esc(art.anchorSummaryModel.en)}"</div>
+                                <div class="font-serif text-sm text-amber-200">"${this.makeWordsClickable(art.anchorSummaryModel.en, art.anchorSummaryModel.en, art.anchorSummaryModel.ko)}"</div>
                                 <div class="text-xs text-slate-300">${this.esc(art.anchorSummaryModel.ko)}</div>
                             </div>
                         ` : ''}
@@ -577,6 +853,12 @@ class VeritasNewsStudio {
                 </div>
             </div>
         `;
+
+        if (this.currentStep === 1) {
+            this.startCanvasLoop();
+        } else {
+            this.stopCanvasLoop();
+        }
     }
 }
 
