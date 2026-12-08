@@ -132,14 +132,18 @@ class TTSEngine {
 
         let explicitAccent = null;
         let explicitRate = null;
+        let explicitPitch = null;
         let actualOnStart = onStart;
         let actualOnEnd = onEnd;
+        let actualOnBoundary = null;
 
         if (accentOrOnStart && typeof accentOrOnStart === 'object') {
             explicitAccent = accentOrOnStart.accent || null;
             explicitRate = accentOrOnStart.rate || null;
+            explicitPitch = accentOrOnStart.pitch || null;
             actualOnStart = accentOrOnStart.onStart || onStart;
             actualOnEnd = accentOrOnStart.onEnd || onEnd;
+            actualOnBoundary = accentOrOnStart.onBoundary || null;
         } else if (typeof accentOrOnStart === 'string') {
             explicitAccent = accentOrOnStart;
         } else if (typeof accentOrOnStart === 'function') {
@@ -169,10 +173,16 @@ class TTSEngine {
         const effectiveRate = explicitRate ? Number(explicitRate) : (this.rate || 1.0);
         if (targetLang.toLowerCase().includes('gb')) {
             utterance.rate = Math.max(0.5, effectiveRate * 0.96);
-            utterance.pitch = 1.03;
+            utterance.pitch = explicitPitch ? Number(explicitPitch) : 1.03;
         } else {
             utterance.rate = Math.max(0.5, effectiveRate);
-            utterance.pitch = 1.06;
+            utterance.pitch = explicitPitch ? Number(explicitPitch) : 1.06;
+        }
+
+        if (typeof actualOnBoundary === 'function') {
+            utterance.onboundary = (e) => {
+                actualOnBoundary(e);
+            };
         }
 
         utterance.onstart = () => {
