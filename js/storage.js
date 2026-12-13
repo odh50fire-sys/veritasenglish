@@ -2688,8 +2688,20 @@ class StorageManager {
         if (window.VERITAS_NEUNGRYUL_MIDDLE_ALL_WORDS_DATA && window.VERITAS_NEUNGRYUL_MIDDLE_ALL_WORDS_DATA.length > 0) {
             pool = pool.concat(window.VERITAS_NEUNGRYUL_MIDDLE_ALL_WORDS_DATA);
         }
+        if (window.HACKERS_VOCA_WORDS_DATA && window.HACKERS_VOCA_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.HACKERS_VOCA_WORDS_DATA);
+        }
+        if (window.READING_EXPERT_WORDS_DATA && window.READING_EXPERT_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.READING_EXPERT_WORDS_DATA);
+        }
         if (window.VERITAS_JUNIOR_WORDS_DATA && window.VERITAS_JUNIOR_WORDS_DATA.length > 0) {
             pool = pool.concat(window.VERITAS_JUNIOR_WORDS_DATA);
+        }
+        if (window.HACKERS_VOCA_WORDS_DATA && window.HACKERS_VOCA_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.HACKERS_VOCA_WORDS_DATA);
+        }
+        if (window.READING_EXPERT_WORDS_DATA && window.READING_EXPERT_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.READING_EXPERT_WORDS_DATA);
         }
         if (window.VERITAS_SEASONS_WORDS_DATA && window.VERITAS_SEASONS_WORDS_DATA.length > 0) {
             pool = pool.concat(window.VERITAS_SEASONS_WORDS_DATA);
@@ -2783,8 +2795,20 @@ class StorageManager {
         if (window.VERITAS_NEUNGRYUL_MIDDLE_ALL_WORDS_DATA && window.VERITAS_NEUNGRYUL_MIDDLE_ALL_WORDS_DATA.length > 0) {
             pool = pool.concat(window.VERITAS_NEUNGRYUL_MIDDLE_ALL_WORDS_DATA);
         }
+        if (window.HACKERS_VOCA_WORDS_DATA && window.HACKERS_VOCA_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.HACKERS_VOCA_WORDS_DATA);
+        }
+        if (window.READING_EXPERT_WORDS_DATA && window.READING_EXPERT_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.READING_EXPERT_WORDS_DATA);
+        }
         if (window.VERITAS_JUNIOR_WORDS_DATA && window.VERITAS_JUNIOR_WORDS_DATA.length > 0) {
             pool = pool.concat(window.VERITAS_JUNIOR_WORDS_DATA);
+        }
+        if (window.HACKERS_VOCA_WORDS_DATA && window.HACKERS_VOCA_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.HACKERS_VOCA_WORDS_DATA);
+        }
+        if (window.READING_EXPERT_WORDS_DATA && window.READING_EXPERT_WORDS_DATA.length > 0) {
+            pool = pool.concat(window.READING_EXPERT_WORDS_DATA);
         }
         if (window.VERITAS_SEASONS_WORDS_DATA && window.VERITAS_SEASONS_WORDS_DATA.length > 0) {
             pool = pool.concat(window.VERITAS_SEASONS_WORDS_DATA);

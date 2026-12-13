@@ -66,16 +66,22 @@
     'challenger-2': 'reading_tutor_challenger',
     'challenger-3': 'reading_tutor_challenger',
 
-    // 4-2. Reading Expert 시리즈 (중등~고등 독해)
+    // 4-2. Reading Expert 시리즈 (Intro~5 중등~고등 독해)
+    'reading-expert-intro': 'reading_tutor_challenger',
     'reading-expert-1': 'reading_tutor_challenger',
     'reading-expert-2': 'reading_tutor_challenger',
     'reading-expert-3': 'reading_tutor_challenger',
     'reading-expert-4': 'reading_tutor_challenger',
+    'reading-expert-5': 'reading_tutor_challenger',
 
-    // 4-3. 해커스 보카 시리즈 (중등~수능~토익)
+    // 4-3. 해커스 보카 전 시리즈 (중등~고등~수능~토익~텝스~토플)
     'hackers-basic': 'killer',
+    'hackers-middle-essential': 'killer',
+    'hackers-high-basic': 'killer',
     'hackers-csat': 'killer',
     'hackers-toeic': 'academic',
+    'hackers-teps': 'academic',
+    'hackers-toefl': 'academic',
 
     // 5. 옥스퍼드 Oxford 핵심 어휘 시리즈
     'oxford-vol1': 'oxford',
@@ -349,11 +355,21 @@
     },
     {
         "id": "voca-hackers-optgroup",
-        "label": "🔥 [시중 보카] 해커스 보카 시리즈 (중등·수능·토익, 3종 교재)",
+        "label": "🔥 [시중 보카] 해커스 보카 전 시리즈 (중등·고등·수능·토익·텝스·토플, 7종 교재)",
         "books": [
             {
                 "id": "hackers-basic",
                 "title": "[Lv.4] 해커스 보카 기초 영단어 (예비중~중등 필수 • 30일, 600단어)",
+                "disabled": false
+            },
+            {
+                "id": "hackers-middle-essential",
+                "title": "[Lv.5] 해커스 보카 중학 필수 (중2~중3 내신 1등급 • 30일, 600단어)",
+                "disabled": false
+            },
+            {
+                "id": "hackers-high-basic",
+                "title": "[Lv.7] 해커스 보카 고등 기본 (고1~고2 내신·학평 • 30일, 600단어)",
                 "disabled": false
             },
             {
@@ -365,13 +381,28 @@
                 "id": "hackers-toeic",
                 "title": "[Lv.8] 해커스 보카 토익 핵심 (비즈니스·RC/LC • 30일, 600단어)",
                 "disabled": false
+            },
+            {
+                "id": "hackers-teps",
+                "title": "[Lv.10] 해커스 보카 텝스(TEPS) 고난도 (어휘·청해·독해 • 30일, 600단어)",
+                "disabled": false
+            },
+            {
+                "id": "hackers-toefl",
+                "title": "[Lv.10] 해커스 보카 토플(TOEFL) 아카데믹 (초록이 핵심 • 30일, 600단어)",
+                "disabled": false
             }
         ]
     },
     {
         "id": "voca-reading-expert-optgroup",
-        "label": "📘 [시중 독해] Reading Expert 시리즈 (중등~고등 독해 연계, 4종 교재)",
+        "label": "📘 [시중 독해] Reading Expert 전 시리즈 (Intro~5 중등~수능 독해 연계, 6종 교재)",
         "books": [
+            {
+                "id": "reading-expert-intro",
+                "title": "[Lv.3] Reading Expert Intro (예비중 입문 독해 • 20일, 400단어)",
+                "disabled": false
+            },
             {
                 "id": "reading-expert-1",
                 "title": "[Lv.4] Reading Expert 1 (중1~중2 기초 독해 • 20일, 400단어)",
@@ -390,6 +421,11 @@
             {
                 "id": "reading-expert-4",
                 "title": "[Lv.7] Reading Expert 4 (고1~고2 심화 독해 • 20일, 400단어)",
+                "disabled": false
+            },
+            {
+                "id": "reading-expert-5",
+                "title": "[Lv.9] Reading Expert 5 (고2~수능 1등급 완성 독해 • 20일, 400단어)",
                 "disabled": false
             }
         ]
