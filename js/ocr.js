@@ -774,6 +774,44 @@ class OCREngine {
             };
         }
 
+        // 해커스 보카 시리즈 3종 확인
+        if (this.currentBookId && this.currentBookId.startsWith('hackers-')) {
+            const hkList = window.HACKERS_VOCA_COLLECTIONS || [];
+            const hkCol = hkList.find(c => c.id === this.currentBookId) || hkList[0];
+            const allHkWords = window.HACKERS_VOCA_WORDS_DATA || [];
+            const pool = hkCol ? allHkWords.filter(r => r.collectionId === hkCol.id) : [];
+            return {
+                id: hkCol ? hkCol.id : this.currentBookId,
+                title: hkCol ? hkCol.title : '해커스 보카 시리즈',
+                badge: hkCol ? `${hkCol.badge} • DAY 01 ~ DAY ${String(hkCol.totalDays || 30).padStart(2, '0')} (총 ${pool.length}단어)` : '해커스 보카',
+                description: hkCol ? hkCol.description : '',
+                totalDays: hkCol ? hkCol.totalDays : 30,
+                isNeungryul: false,
+                isNeungryulEtym: false,
+                isHackers: true,
+                dataPool: pool
+            };
+        }
+
+        // Reading Expert 시리즈 4종 확인
+        if (this.currentBookId && this.currentBookId.startsWith('reading-expert-')) {
+            const reList = window.READING_EXPERT_COLLECTIONS || [];
+            const reCol = reList.find(c => c.id === this.currentBookId) || reList[0];
+            const allReWords = window.READING_EXPERT_WORDS_DATA || [];
+            const pool = reCol ? allReWords.filter(r => r.collectionId === reCol.id) : [];
+            return {
+                id: reCol ? reCol.id : this.currentBookId,
+                title: reCol ? reCol.title : 'Reading Expert 시리즈',
+                badge: reCol ? `${reCol.badge} • DAY 01 ~ DAY ${String(reCol.totalDays || 20).padStart(2, '0')} (총 ${pool.length}단어)` : 'Reading Expert',
+                description: reCol ? reCol.description : '',
+                totalDays: reCol ? reCol.totalDays : 20,
+                isNeungryul: false,
+                isNeungryulEtym: false,
+                isReadingExpert: true,
+                dataPool: pool
+            };
+        }
+
         // 옥스퍼드 3000™ & 5000™ 공식 교재 4종 확인
         if (this.currentBookId && this.currentBookId.startsWith('oxford-')) {
             const oxList = window.VERITAS_OXFORD_COLLECTIONS || [];

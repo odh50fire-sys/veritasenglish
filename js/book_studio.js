@@ -66,6 +66,17 @@
     'challenger-2': 'reading_tutor_challenger',
     'challenger-3': 'reading_tutor_challenger',
 
+    // 4-2. Reading Expert 시리즈 (중등~고등 독해)
+    'reading-expert-1': 'reading_tutor_challenger',
+    'reading-expert-2': 'reading_tutor_challenger',
+    'reading-expert-3': 'reading_tutor_challenger',
+    'reading-expert-4': 'reading_tutor_challenger',
+
+    // 4-3. 해커스 보카 시리즈 (중등~수능~토익)
+    'hackers-basic': 'killer',
+    'hackers-csat': 'killer',
+    'hackers-toeic': 'academic',
+
     // 5. 옥스퍼드 Oxford 핵심 어휘 시리즈
     'oxford-vol1': 'oxford',
     'oxford-vol2': 'oxford',
@@ -332,6 +343,53 @@
             {
                 "id": "challenger-3",
                 "title": "[Lv.9] 리딩튜터 챌린저 3 (수능 1등급 킬러·심화 독해 • 40일, 800단어)",
+                "disabled": false
+            }
+        ]
+    },
+    {
+        "id": "voca-hackers-optgroup",
+        "label": "🔥 [시중 보카] 해커스 보카 시리즈 (중등·수능·토익, 3종 교재)",
+        "books": [
+            {
+                "id": "hackers-basic",
+                "title": "[Lv.4] 해커스 보카 기초 영단어 (예비중~중등 필수 • 30일, 600단어)",
+                "disabled": false
+            },
+            {
+                "id": "hackers-csat",
+                "title": "[Lv.9] 해커스 보카 수능 (수능 1등급 빈출·어원 • 30일, 600단어)",
+                "disabled": false
+            },
+            {
+                "id": "hackers-toeic",
+                "title": "[Lv.8] 해커스 보카 토익 핵심 (비즈니스·RC/LC • 30일, 600단어)",
+                "disabled": false
+            }
+        ]
+    },
+    {
+        "id": "voca-reading-expert-optgroup",
+        "label": "📘 [시중 독해] Reading Expert 시리즈 (중등~고등 독해 연계, 4종 교재)",
+        "books": [
+            {
+                "id": "reading-expert-1",
+                "title": "[Lv.4] Reading Expert 1 (중1~중2 기초 독해 • 20일, 400단어)",
+                "disabled": false
+            },
+            {
+                "id": "reading-expert-2",
+                "title": "[Lv.5] Reading Expert 2 (중2~중3 내신 독해 • 20일, 400단어)",
+                "disabled": false
+            },
+            {
+                "id": "reading-expert-3",
+                "title": "[Lv.6] Reading Expert 3 (중3~예비고 실전 독해 • 20일, 400단어)",
+                "disabled": false
+            },
+            {
+                "id": "reading-expert-4",
+                "title": "[Lv.7] Reading Expert 4 (고1~고2 심화 독해 • 20일, 400단어)",
                 "disabled": false
             }
         ]
@@ -908,6 +966,14 @@
         rawWords = allCh.filter(w => w.collectionId === bookId);
         if (rawWords.length === 0 && window.READING_TUTOR_CHALLENGER_WORDS_DATA) {
           rawWords = window.READING_TUTOR_CHALLENGER_WORDS_DATA.filter(w => w.collectionId === bookId);
+        }
+      } else if (bookId && bookId.startsWith('hackers-')) {
+        if (window.HACKERS_VOCA_WORDS_DATA) {
+          rawWords = window.HACKERS_VOCA_WORDS_DATA.filter(w => w.collectionId === bookId);
+        }
+      } else if (bookId && bookId.startsWith('reading-expert-')) {
+        if (window.READING_EXPERT_WORDS_DATA) {
+          rawWords = window.READING_EXPERT_WORDS_DATA.filter(w => w.collectionId === bookId);
         }
       } else if (bookId && bookId.startsWith('oxford-')) {
         if (window.VERITAS_OXFORD_WORDS_DATA) {
