@@ -66,13 +66,14 @@
     'challenger-2': 'reading_tutor_challenger',
     'challenger-3': 'reading_tutor_challenger',
 
-    // 4-2. Reading Expert 시리즈 (Intro~5 중등~고등 독해)
-    'reading-expert-intro': 'reading_tutor_challenger',
+    // 4-2. Reading Expert 시리즈 (1~5 & Advanced 1~2)
     'reading-expert-1': 'reading_tutor_challenger',
     'reading-expert-2': 'reading_tutor_challenger',
     'reading-expert-3': 'reading_tutor_challenger',
     'reading-expert-4': 'reading_tutor_challenger',
     'reading-expert-5': 'reading_tutor_challenger',
+    'reading-expert-adv-1': 'reading_tutor_challenger',
+    'reading-expert-adv-2': 'reading_tutor_challenger',
 
     // 4-3. 해커스 보카 전 시리즈 (중등~고등~수능~토익~텝스~토플)
     'hackers-basic': 'killer',
@@ -396,36 +397,41 @@
     },
     {
         "id": "voca-reading-expert-optgroup",
-        "label": "📘 [시중 독해] Reading Expert 전 시리즈 (Intro~5 중등~수능 독해 연계, 6종 교재)",
+        "label": "📘 [시중 독해] Reading Expert 시리즈 (1~5 & Advanced 1~2 • 7종 교재, 총 6,000단어)",
         "books": [
             {
-                "id": "reading-expert-intro",
-                "title": "[Lv.3] Reading Expert Intro (예비중 입문 독해 • 20일, 400단어)",
-                "disabled": false
-            },
-            {
                 "id": "reading-expert-1",
-                "title": "[Lv.4] Reading Expert 1 (중1~중2 기초 독해 • 20일, 400단어)",
+                "title": "[Lv.3] Reading Expert 1 (중1~중2 기초 독해 • 15 Units, 952단어)",
                 "disabled": false
             },
             {
                 "id": "reading-expert-2",
-                "title": "[Lv.5] Reading Expert 2 (중2~중3 내신 독해 • 20일, 400단어)",
+                "title": "[Lv.4] Reading Expert 2 (중2 기본 독해 • 15 Units, 956단어)",
                 "disabled": false
             },
             {
                 "id": "reading-expert-3",
-                "title": "[Lv.6] Reading Expert 3 (중3~예비고 실전 독해 • 20일, 400단어)",
+                "title": "[Lv.5] Reading Expert 3 (중2~중3 실전 독해 • 15 Units, 952단어)",
                 "disabled": false
             },
             {
                 "id": "reading-expert-4",
-                "title": "[Lv.7] Reading Expert 4 (고1~고2 심화 독해 • 20일, 400단어)",
+                "title": "[Lv.6] Reading Expert 4 (중3 심화 독해 • 15 Units, 953단어)",
                 "disabled": false
             },
             {
                 "id": "reading-expert-5",
-                "title": "[Lv.9] Reading Expert 5 (고2~수능 1등급 완성 독해 • 20일, 400단어)",
+                "title": "[Lv.7] Reading Expert 5 (중3~예비고 발전 독해 • 15 Units, 959단어)",
+                "disabled": false
+            },
+            {
+                "id": "reading-expert-adv-1",
+                "title": "[Lv.8] Advanced Reading Expert 1 (고1 내신·학평 • 16 Units, 619단어)",
+                "disabled": false
+            },
+            {
+                "id": "reading-expert-adv-2",
+                "title": "[Lv.9] Advanced Reading Expert 2 (고2·수능 실전 • 16 Units, 609단어)",
                 "disabled": false
             }
         ]
