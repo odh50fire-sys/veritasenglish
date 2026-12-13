@@ -397,41 +397,41 @@
     },
     {
         "id": "voca-reading-expert-optgroup",
-        "label": "📘 [시중 독해] Reading Expert 시리즈 (1~5 & Advanced 1~2 • 7종 교재, 총 6,000단어)",
+        "label": "📘 [시중 독해] Reading Expert 시리즈 (1~5 & Advanced 1~2 • 리딩 회차별, 총 6,000단어)",
         "books": [
             {
                 "id": "reading-expert-1",
-                "title": "[Lv.3] Reading Expert 1 (중1~중2 기초 독해 • 15 Units, 952단어)",
+                "title": "[Lv.3] Reading Expert 1 (중1~중2 기초 독해 • 리딩 30회차, 952단어)",
                 "disabled": false
             },
             {
                 "id": "reading-expert-2",
-                "title": "[Lv.4] Reading Expert 2 (중2 기본 독해 • 15 Units, 956단어)",
+                "title": "[Lv.4] Reading Expert 2 (중2 기본 독해 • 리딩 30회차, 956단어)",
                 "disabled": false
             },
             {
                 "id": "reading-expert-3",
-                "title": "[Lv.5] Reading Expert 3 (중2~중3 실전 독해 • 15 Units, 952단어)",
+                "title": "[Lv.5] Reading Expert 3 (중2~중3 실전 독해 • 리딩 30회차, 952단어)",
                 "disabled": false
             },
             {
                 "id": "reading-expert-4",
-                "title": "[Lv.6] Reading Expert 4 (중3 심화 독해 • 15 Units, 953단어)",
+                "title": "[Lv.6] Reading Expert 4 (중3 심화 독해 • 리딩 30회차, 953단어)",
                 "disabled": false
             },
             {
                 "id": "reading-expert-5",
-                "title": "[Lv.7] Reading Expert 5 (중3~예비고 발전 독해 • 15 Units, 959단어)",
+                "title": "[Lv.7] Reading Expert 5 (중3~예비고 발전 독해 • 리딩 30회차, 959단어)",
                 "disabled": false
             },
             {
                 "id": "reading-expert-adv-1",
-                "title": "[Lv.8] Advanced Reading Expert 1 (고1 내신·학평 • 16 Units, 619단어)",
+                "title": "[Lv.8] Advanced Reading Expert 1 (고1 내신·학평 • 리딩 32회차, 619단어)",
                 "disabled": false
             },
             {
                 "id": "reading-expert-adv-2",
-                "title": "[Lv.9] Advanced Reading Expert 2 (고2·수능 실전 • 16 Units, 609단어)",
+                "title": "[Lv.9] Advanced Reading Expert 2 (고2·수능 실전 • 리딩 32회차, 609단어)",
                 "disabled": false
             }
         ]
