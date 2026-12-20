@@ -231,8 +231,6 @@
         }
 
         renderModal() {
-            const modal = document.getElementById('modal-cert-exam-studio');
-            if (!modal) return;
             const banks = this.getBank();
             const bank = banks[this.examId];
             if (!bank) return;
@@ -251,63 +249,59 @@
                 writing: '✍️ Writing'
             };
 
-            modal.innerHTML = `
-                <div class="w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
-                    <div class="px-5 py-4 bg-gradient-to-r from-slate-950 via-blue-950 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <span class="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-bold">CERTIFICATION EXAM STUDIO • ${bank.badge}</span>
-                            <h3 class="font-serif font-black text-lg">🏆 공인어학시험 스튜디오 (TOEIC · TEPS · TOEFL iBT)</h3>
+            const bodyHtml = `
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-xs space-y-5 text-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="inline-flex p-1 rounded-xl bg-white border border-slate-200 gap-1">
+                            ${['toeic', 'teps', 'toefl'].map(id => `
+                                <button type="button" onclick="window.certExamStudio.switchExam('${id}')" class="px-3.5 py-1.5 rounded-lg text-xs font-black cursor-pointer ${this.examId === id ? 'bg-blue-950 text-amber-300' : 'text-slate-600 hover:text-slate-900'}">
+                                    ${banks[id].name}
+                                </button>
+                            `).join('')}
                         </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="window.goalBookStudio && window.goalBookStudio.open('cert-exam-book')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black cursor-pointer">📚 티어별 실전북</button>
-                            <button type="button" onclick="window.certExamStudio.close()" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer">닫기</button>
+
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="font-bold text-slate-700">🎯 목표 점수:</span>
+                            <select onchange="window.certExamStudio.setTargetScore(this.value)" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-blue-950">
+                                ${bank.tiers.map(t => `<option value="${t.score}" ${t.score === targetScore ? 'selected' : ''}>${t.label}</option>`).join('')}
+                            </select>
                         </div>
                     </div>
 
-                    <div class="p-5 overflow-y-auto space-y-4 text-sm">
-                        <!-- 시험 선택 & 목표 점수 티어 선택 -->
-                        <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-                            <div class="inline-flex p-1 rounded-xl bg-white border border-slate-200 gap-1">
-                                ${['toeic', 'teps', 'toefl'].map(id => `
-                                    <button type="button" onclick="window.certExamStudio.switchExam('${id}')" class="px-3.5 py-1.5 rounded-lg text-xs font-black cursor-pointer ${this.examId === id ? 'bg-blue-950 text-amber-300' : 'text-slate-600 hover:text-slate-900'}">
-                                        ${banks[id].name}
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap gap-1.5">
+                            ${bank.sections.map(sec => {
+                                const st = (prof.solved[this.examId] && prof.solved[this.examId][sec]) || { correct: 0, total: 0 };
+                                return `
+                                    <button type="button" onclick="window.certExamStudio.switchSection('${sec}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                                        this.section === sec ? 'bg-indigo-700 text-white border-indigo-700 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                                    }">
+                                        ${secLabels[sec] || sec} <span class="opacity-75 font-mono text-[10px]">(${st.correct}/${st.total})</span>
                                     </button>
-                                `).join('')}
-                            </div>
-
-                            <div class="flex flex-wrap items-center gap-2 text-xs">
-                                <span class="font-bold text-slate-700">🎯 목표 점수:</span>
-                                <select onchange="window.certExamStudio.setTargetScore(this.value)" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-blue-950">
-                                    ${bank.tiers.map(t => `<option value="${t.score}" ${t.score === targetScore ? 'selected' : ''}>${t.label}</option>`).join('')}
-                                </select>
-                            </div>
+                                `;
+                            }).join('')}
                         </div>
-
-                        <!-- 영역(종목) 탭 + 진행률 -->
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex flex-wrap gap-1.5">
-                                ${bank.sections.map(sec => {
-                                    const st = (prof.solved[this.examId] && prof.solved[this.examId][sec]) || { correct: 0, total: 0 };
-                                    return `
-                                        <button type="button" onclick="window.certExamStudio.switchSection('${sec}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
-                                            this.section === sec ? 'bg-indigo-700 text-white border-indigo-700 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                                        }">
-                                            ${secLabels[sec] || sec} <span class="opacity-75 font-mono text-[10px]">(${st.correct}/${st.total})</span>
-                                        </button>
-                                    `;
-                                }).join('')}
-                            </div>
-                            <div class="flex items-center gap-2 text-xs font-mono">
-                                <span id="cert-timer-display" class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 font-bold">00:00</span>
-                                <button type="button" onclick="window.certExamStudio.startCountdown(60)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">⏱️ 1분 타이머</button>
-                            </div>
+                        <div class="flex items-center gap-2 text-xs font-mono">
+                            <span id="cert-timer-display" class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 font-bold">00:00</span>
+                            <button type="button" onclick="window.certExamStudio.startCountdown(60)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">⏱️ 1분 타이머</button>
                         </div>
-
-                        <!-- 영역별 특화 본문 -->
-                        ${this.renderSectionBody(cur, prof)}
                     </div>
+
+                    ${this.renderSectionBody(cur, prof)}
                 </div>
             `;
+
+            if (global.GoalStudioShell) {
+                global.GoalStudioShell.renderWorkspace({
+                    modalId: 'modal-cert-exam-studio',
+                    activeId: 'cert',
+                    badge: `CERTIFICATION EXAM STUDIO • ${bank.badge}`,
+                    title: '🏆 공인어학시험 스튜디오 (TOEIC · TEPS · TOEFL iBT)',
+                    headerGradient: 'from-slate-950 via-blue-950 to-indigo-950',
+                    closeFn: 'window.certExamStudio.close()',
+                    bodyHtml
+                });
+            }
         }
 
         renderSectionBody(cur, prof) {

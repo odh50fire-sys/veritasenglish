@@ -45,47 +45,34 @@
         }
 
         renderModal() {
-            const modal = document.getElementById('modal-native-upgrade-tree');
-            if (!modal) return;
             const list = this.getTrees();
             const cur = list.find(t => t.id === this.selectedId) || list[0];
             if (!cur) return;
 
-            modal.innerHTML = `
-                <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
-                    <div class="px-5 py-4 bg-gradient-to-r from-amber-900 via-orange-900 to-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <span class="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-bold">NATIVE EXPRESSION UPGRADE TREE</span>
-                            <h3 class="font-serif font-black text-lg">🌳 콩글리시 → 원어민 5단계 표현 업그레이드 트리</h3>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="window.goalBookStudio && window.goalBookStudio.open('native-upgrade-book')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black cursor-pointer">📚 5단계 표현북</button>
-                            <button type="button" onclick="window.nativeUpgradeTree.close()" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer">닫기</button>
-                        </div>
+            const bodyHtml = `
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-xs space-y-5 text-sm">
+                    <div class="flex flex-wrap gap-2">
+                        ${list.map(t => `
+                            <button type="button" onclick="window.nativeUpgradeTree.selectTree('${t.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer transition-all ${
+                                t.id === cur.id ? 'bg-slate-900 text-amber-300 border-slate-900 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50'
+                            }">
+                                "${t.baseKonglish}"
+                            </button>
+                        `).join('')}
                     </div>
 
-                    <div class="p-5 overflow-y-auto space-y-5 text-sm">
-                        <div class="flex flex-wrap gap-2">
-                            ${list.map(t => `
-                                <button type="button" onclick="window.nativeUpgradeTree.selectTree('${t.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all ${
-                                    t.id === cur.id ? 'bg-slate-900 text-amber-300 border-slate-900 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50'
-                                }">
-                                    "${t.baseKonglish}"
-                                </button>
-                            `).join('')}
+                    <div class="p-4 sm:p-5 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="text-[10px] font-mono font-bold text-rose-700 uppercase">Before • 한국인이 습관적으로 쓰는 기본 직역</div>
+                            <div class="font-serif font-black text-lg sm:text-xl text-rose-950 mt-0.5">"${cur.baseKonglish}" <span class="text-xs font-sans font-normal text-rose-700 ml-1">(${cur.baseKo})</span></div>
                         </div>
+                        <span class="px-3 py-1 rounded-full bg-white border border-rose-200 text-xs font-bold text-rose-800">👇 아래 5갈래로 업그레이드</span>
+                    </div>
 
-                        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <div class="text-[10px] font-mono font-bold text-rose-700 uppercase">Before • 한국인이 습관적으로 쓰는 기본 직역</div>
-                                <div class="font-serif font-black text-lg text-rose-950 mt-0.5">"${cur.baseKonglish}" <span class="text-xs font-sans font-normal text-rose-700 ml-1">(${cur.baseKo})</span></div>
-                            </div>
-                            <span class="px-3 py-1 rounded-full bg-white border border-rose-200 text-xs font-bold text-rose-800">👇 아래 5갈래로 업그레이드</span>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            ${cur.branches.map(b => `
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-400 transition-all space-y-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${cur.branches.map(b => `
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-400 transition-all space-y-2.5 flex flex-col justify-between">
+                                <div class="space-y-2">
                                     <div class="flex items-center justify-between">
                                         <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">${b.tone}</span>
                                         <div class="flex items-center gap-1">
@@ -96,13 +83,25 @@
                                     </div>
                                     <div class="font-serif font-bold text-base text-slate-950">"${b.en}"</div>
                                     <div class="text-xs font-semibold text-slate-700">${b.ko}</div>
-                                    <div class="text-[11px] text-indigo-800 bg-indigo-50/70 px-2.5 py-1.5 rounded-lg border border-indigo-100">💡 ${b.tip}</div>
                                 </div>
-                            `).join('')}
-                        </div>
+                                <div class="text-[11px] text-indigo-800 bg-indigo-50/70 px-2.5 py-1.5 rounded-lg border border-indigo-100">💡 ${b.tip}</div>
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
             `;
+
+            if (global.GoalStudioShell) {
+                global.GoalStudioShell.renderWorkspace({
+                    modalId: 'modal-native-upgrade-tree',
+                    activeId: 'nativetree',
+                    badge: 'NATIVE EXPRESSION UPGRADE TREE',
+                    title: '🌳 콩글리시 → 원어민 5단계 표현 업그레이드 트리',
+                    headerGradient: 'from-amber-950 via-orange-900 to-slate-900',
+                    closeFn: 'window.nativeUpgradeTree.close()',
+                    bodyHtml
+                });
+            }
         }
     }
 

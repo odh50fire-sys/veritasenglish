@@ -109,40 +109,24 @@
 
         openModal() {
             const p = this.getProfile();
-            let modal = document.getElementById('modal-school-dna');
-            if (!modal) {
-                modal = document.createElement('div');
-                modal.id = 'modal-school-dna';
-                modal.className = 'fixed inset-0 z-[9968] bg-slate-950/80 flex items-center justify-center p-3 sm:p-4';
-                document.body.appendChild(modal);
-            }
-            modal.classList.remove('hidden');
-
-            modal.innerHTML = `
-                <div class="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-                    <div class="px-5 py-4 bg-gradient-to-r from-blue-950 to-indigo-950 text-white flex items-center justify-between">
-                        <div>
-                            <span class="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-bold">SCHOOL DNA PROFILER</span>
-                            <h3 class="font-serif font-black text-lg">🏫 우리 학교 내신 DNA 등록</h3>
-                        </div>
-                        <button type="button" onclick="document.getElementById('modal-school-dna').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer">닫기</button>
-                    </div>
-                    <div class="p-5 overflow-y-auto space-y-4 text-sm">
+            const bodyHtml = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-sm">
+                    <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-5">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-bold text-slate-700 mb-1">학교명</label>
-                                <input id="sdna-school" type="text" value="${this.esc(p.schoolName)}" placeholder="예: 대치중학교 / 한영외고" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-blue-900">
+                                <input id="sdna-school" type="text" value="${this.esc(p.schoolName)}" placeholder="예: 대치중학교 / 한영외고" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:border-blue-900">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">학년</label>
-                                <select id="sdna-grade" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                                <select id="sdna-grade" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white">
                                     ${this.GRADES.map(g => `<option value="${g}" ${p.grade === g ? 'selected' : ''}>${g}</option>`).join('')}
                                 </select>
                             </div>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">교과서 출판사</label>
-                            <select id="sdna-pub" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                            <select id="sdna-pub" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white">
                                 ${this.PUBLISHERS.map(pub => `<option value="${pub.id}" ${p.publisher === pub.id ? 'selected' : ''}>${pub.name} — ${pub.desc}</option>`).join('')}
                             </select>
                         </div>
@@ -163,14 +147,39 @@
                                 </div>
                             `).join('')}
                         </div>
-                        <div class="flex justify-end gap-2 pt-2">
+                        <div class="flex flex-wrap justify-end gap-2 pt-2">
                             <button type="button" onclick="window.schoolDNAEngine._submitModal()" class="px-5 py-2.5 rounded-xl bg-blue-950 hover:bg-blue-900 text-amber-300 text-xs font-bold shadow-md cursor-pointer">
                                 💾 학교 DNA 저장 및 적용
                             </button>
                         </div>
                     </div>
+
+                    <div class="bg-gradient-to-br from-slate-900 to-blue-950 text-white p-6 rounded-3xl shadow-md space-y-4 flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-mono font-black">LIVE PREVIEW</span>
+                            <h3 class="font-serif font-black text-lg">우리 학교 맞춤 출제관</h3>
+                            <p class="text-xs text-blue-200 leading-relaxed">저장된 출판사와 출제 성향 가중치를 기반으로 <strong>시험지 스튜디오</strong>와 <strong>전용 DNA 부교재</strong>가 자동 구성됩니다.</p>
+                        </div>
+                        <div class="space-y-2 pt-4 border-t border-white/15">
+                            <button type="button" onclick="window.schoolDNAEngine._submitModal(); window.schoolDNAEngine.generateCustomExam(false)" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer">⚡ DNA 맞춤 모의고사 응시</button>
+                            <button type="button" onclick="window.schoolDNAEngine._submitModal(); window.schoolDNAEngine.generateCustomExam(true)" class="w-full py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer">🖨️ A4 2단 시험지 바로 인쇄</button>
+                        </div>
+                    </div>
                 </div>
             `;
+
+            if (global.GoalStudioShell) {
+                global.GoalStudioShell.renderWorkspace({
+                    modalId: 'modal-school-dna',
+                    activeId: 'school_dna',
+                    badge: 'SCHOOL DNA PROFILER',
+                    title: '🏫 우리 학교 내신 DNA 프로파일러 & 맞춤 출제관',
+                    headerGradient: 'from-slate-950 via-blue-950 to-indigo-950',
+                    closeFn: "document.getElementById('modal-school-dna').classList.add('hidden')",
+                    bodyHtml
+                });
+                return;
+            }
         }
 
         _submitModal() {
