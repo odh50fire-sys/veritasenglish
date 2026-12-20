@@ -140,6 +140,9 @@ class GrammarClinicEngine {
                 </div>
                 <div class="flex items-center gap-1.5 text-[11px]">
                     <span class="text-emerald-200 hidden sm:inline">개념 요약 → 예문 클릭사전 → 실전 퀴즈 → 오답 자동 복습</span>
+                    <button type="button" onclick="window.grammarDeathmatch && window.grammarDeathmatch.open()" class="px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold cursor-pointer">
+                        ⚔️ 문법 데스매치 &amp; X-Ray
+                    </button>
                     <button type="button" onclick="window.scrambleEngine && window.scrambleEngine.openModal(); window.scrambleEngine && window.scrambleEngine.applyFilter('WRONG_NOTE');" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">
                         ⚡ 오답 어순배열 복습
                     </button>

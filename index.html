@@ -415,6 +415,33 @@
                             <div class="text-[11px] text-slate-500">5대 레벨 40단원</div>
                         </button>
 
+                        <button type="button" onclick="window.certExamStudio && window.certExamStudio.open()" class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/40 hover:bg-indigo-50 hover:border-indigo-400 text-left transition-all group cursor-pointer">
+                            <div class="text-indigo-800 mb-1 flex items-center justify-between">
+                                <span class="text-lg">🏆</span>
+                                <span class="text-[10px] font-bold text-indigo-800 bg-indigo-100 px-1.5 py-0.5 rounded">NEW</span>
+                            </div>
+                            <div class="font-serif font-bold text-sm text-slate-900">공인어학시험 스튜디오</div>
+                            <div class="text-[11px] text-slate-500">TOEIC · TEPS · TOEFL</div>
+                        </button>
+
+                        <button type="button" onclick="window.prepHighBridge && window.prepHighBridge.open()" class="p-3.5 rounded-xl border border-blue-200 bg-blue-50/40 hover:bg-blue-50 hover:border-blue-400 text-left transition-all group cursor-pointer">
+                            <div class="text-blue-800 mb-1 flex items-center justify-between">
+                                <span class="text-lg">🎯</span>
+                                <span class="text-[10px] font-bold text-blue-800 bg-blue-100 px-1.5 py-0.5 rounded">30일</span>
+                            </div>
+                            <div class="font-serif font-bold text-sm text-slate-900">예비고·특목고 브릿지</div>
+                            <div class="text-[11px] text-slate-500">아카데믹 승급 캠프</div>
+                        </button>
+
+                        <button type="button" onclick="window.goalBookStudio && window.goalBookStudio.open()" class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50 hover:border-emerald-400 text-left transition-all group cursor-pointer">
+                            <div class="text-emerald-800 mb-1 flex items-center justify-between">
+                                <span class="text-lg">📚</span>
+                                <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded">A4인쇄</span>
+                            </div>
+                            <div class="font-serif font-bold text-sm text-slate-900">6대 전용 교재 스튜디오</div>
+                            <div class="text-[11px] text-slate-500">본교재 · 워크북 · 해설지</div>
+                        </button>
+
                         <a href="intro.html" class="p-3.5 rounded-xl border border-amber-300/80 bg-amber-50/40 hover:bg-amber-50 hover:border-amber-400 text-left transition-all group block" title="베리타스 잉글리시 서비스 이용방법 및 3분 학습 가이드 보기">
                             <div class="text-amber-800 mb-1 group-hover:scale-105 transition-transform flex items-center justify-between">
                                 <i data-lucide="compass" class="w-5 h-5"></i>
@@ -1681,6 +1708,9 @@
                     </div>
                     <!-- 검색 입력창 & 가이드 버튼 -->
                     <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <button type="button" onclick="window.nativeUpgradeTree && window.nativeUpgradeTree.open()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 hover:bg-indigo-950 text-amber-300 text-xs font-serif font-bold transition-all shrink-0 shadow-2xs cursor-pointer">
+                            <span>🌳 콩글리시→원어민 5단계 트리</span>
+                        </button>
                         <a href="guides/native.html" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-serif font-bold transition-all shrink-0 shadow-2xs" title="원어민 표현 Lab 학습 가이드 보기">
                             <span>ℹ️ 표현 가이드</span>
                         </a>
@@ -2084,6 +2114,22 @@
      TAB 9: 중·고등 내신 대비 & 비문학·소설 심층 독해 (Academic Reading & Exam Prep)
      ------------------------------------------------------------------ -->
 <section id="tab-reading" class="tab-content hidden space-y-6">
+            <!-- 우리 학교 내신 DNA 배너 & 특화 스튜디오 런처 -->
+            <div id="school-dna-banner-mount"></div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="window.examTransformerStudio && window.examTransformerStudio.open()" class="px-3.5 py-2 rounded-xl bg-purple-900 hover:bg-purple-800 text-white text-xs font-serif font-bold shadow-2xs cursor-pointer">
+                    🔥 고교 내신 변형 포인트 스캐너 &amp; 역출제
+                </button>
+                <button type="button" onclick="window.prepHighBridge && window.prepHighBridge.open()" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-serif font-bold shadow-2xs cursor-pointer">
+                    🎯 예비고·특목고 30일 아카데믹 브릿지
+                </button>
+                <button type="button" onclick="window.certExamStudio && window.certExamStudio.open()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-serif font-bold shadow-2xs cursor-pointer">
+                    🏆 공인어학시험 (TOEIC·TEPS·TOEFL)
+                </button>
+                <button type="button" onclick="window.goalBookStudio && window.goalBookStudio.open()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-serif font-bold shadow-2xs cursor-pointer">
+                    📚 6대 전용 교재 스튜디오
+                </button>
+            </div>
             <!-- 내신 대비 3대 모드 서브 네비게이션 세그먼트 바 -->
             <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
                 <button id="btn-subtab-reading-passages" type="button" onclick="window.app.switchReadingSubTab('passages')" 
@@ -4793,6 +4839,19 @@
     <script src="data/grammar_syntax_theme_rw_ext_data.js?v=1795127808"></script>
     <script src="data/reading_clinic_data.js"></script>
     <script src="data/writing_clinic_data.js"></script>
+    <!-- 6대 목적별 맞춤형 스튜디오 & 전용 교재 스튜디오 (2026-12) -->
+    <script src="js/school_dna.js?v=20261220_v1"></script>
+    <script src="js/exam_transformer_studio.js?v=20261220_v1"></script>
+    <script src="data/grammar_deathmatch_data.js?v=20261220_v1"></script>
+    <script src="js/grammar_deathmatch.js?v=20261220_v1"></script>
+    <script src="data/prep_high_bridge_data.js?v=20261220_v1"></script>
+    <script src="js/prep_high_bridge.js?v=20261220_v1"></script>
+    <script src="data/native_upgrade_tree_data.js?v=20261220_v1"></script>
+    <script src="js/native_upgrade_tree.js?v=20261220_v1"></script>
+    <script src="data/cert_exam_bank.js?v=20261220_v1"></script>
+    <script src="js/cert_exam_studio.js?v=20261220_v1"></script>
+    <script src="js/goal_book_studio.js?v=20261220_v1"></script>
+    <script>document.addEventListener('DOMContentLoaded', () => { if (window.schoolDNAEngine) window.schoolDNAEngine.renderBanner(); });</script>
     <script src="js/grammar_clinic.js?v=20261209_v2"></script>
     <script src="js/clinic_studio.js?v=20261209_v2"></script>
     <!-- 베리타스 비문학 원서 e-Book 도서관 (Veritas e-Library) 데이터 및 엔진 -->
